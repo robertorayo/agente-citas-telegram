@@ -79,23 +79,10 @@ El proyecto son dos servicios unidos por contratos JSON: un **motor de conversac
 
 ## Arquitectura
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#241a4a','primaryTextColor':'#fbf9ff','primaryBorderColor':'#7c4dff','lineColor':'#ff3d8b','secondaryColor':'#1a1433','tertiaryColor':'#1a1433','clusterBkg':'#1a1433','clusterBorder':'#5d5878','fontFamily':'Segoe UI, Arial, sans-serif'}}}%%
-flowchart LR
-    subgraph Canales[" Canales "]
-        T[Telegram]
-        W[Chat web · WS]
-        P[Panel · WS]
-    end
-    T --> M
-    W --> M
-    P --> M
-    M["<b>MOTOR</b><br/>Node + TypeScript<br/>canales, flujos JSON, IA,<br/>guardarraíles, traspaso"]
-    M -- "HTTP + JSON<br/>contrato/openapi.json" --> A
-    A["<b>API</b><br/>PHP + Laravel<br/>agenda, conversaciones,<br/>auditoría, métricas, panel"]
-    A --> D[(PostgreSQL)]
-    M -. "IA (opcional)" .-> L{{Modelo de lenguaje<br/>compatible con OpenAI}}
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/arquitectura-oscuro.png">
+  <img src="docs/img/arquitectura.png" alt="Arquitectura: Telegram, el chat web y el panel llegan al motor (Node y TypeScript) por webhook y websocket; el motor llama a la API de Laravel por HTTP y JSON, y la API guarda en PostgreSQL en Neon. El motor usa Groq como IA opcional. Motor y API van en una imagen Docker en Render, que se despliega desde GitHub." width="100%">
+</picture>
 
 - El **motor** es el único puerto público: sirve la web y el panel, los websockets y el webhook de Telegram, y reenvía `/api/*` a Laravel, que solo escucha en `127.0.0.1` (la API interna no se reenvía). No tiene base de datos.
 - La **API** es la única dueña de los datos y no habla con ningún canal: cuando un operador responde desde el panel, le pide al motor que lo entregue.
