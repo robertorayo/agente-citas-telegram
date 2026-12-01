@@ -2,6 +2,7 @@
 import type { Cita } from './api.js'
 
 const LUGAR = 'Clínica Alba (centro ficticio)'
+const EPOCA_SECUENCIA = Date.UTC(2020, 0, 1)
 
 export interface TarjetaCita {
   servicio: string
@@ -53,8 +54,11 @@ export function ics(cita: Pick<Cita, 'id' | 'servicio' | 'inicio' | 'fin'>, ahor
     'PRODID:-//Clinica Alba//Demo de citas//ES',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
-    // Mismo UID para la misma cita: si el paciente la añade dos veces, el calendario la actualiza en vez de duplicarla.
+    // Mismo UID para la misma cita (también al cambiarla de hora) y SEQUENCE creciente: el calendario sustituye la
+    // versión que ya tiene en vez de añadir otra. La secuencia son los segundos desde 2020: siempre crece y cabe en
+    // los 32 bits que esperan los calendarios hasta 2088.
     `UID:cita-${cita.id}@clinica-alba.demo`,
+    `SEQUENCE:${Math.max(0, Math.floor((ahora.getTime() - EPOCA_SECUENCIA) / 1000))}`,
     `DTSTAMP:${fechaIcs(ahora.toISOString())}`,
     `DTSTART:${fechaIcs(cita.inicio)}`,
     `DTEND:${fechaIcs(cita.fin)}`,

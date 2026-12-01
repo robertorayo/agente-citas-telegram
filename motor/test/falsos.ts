@@ -80,6 +80,20 @@ export class ApiFalsa {
     this.eventos.push({ tipo: 'cita_reservada', chatId, detalle: { cita_id: cita.id } })
     return cita
   }
+  async cambiar(chatId: number, citaId: number, fecha: string, hora: string): Promise<Cita> {
+    const cita = this.citasGuardadas.find((c) => c.id === citaId && c.chat_id === chatId)
+    if (!cita) throw new ErrorApi(422, 'No encuentro esa cita entre tus citas pendientes.')
+    if (!this.horas.includes(hora)) throw new ErrorApi(422, 'Esa hora ya no está disponible. Elige otra, por favor.')
+    this.horas = this.horas.filter((h) => h !== hora)
+    const minutos = (Date.parse(cita.fin) - Date.parse(cita.inicio)) / 60_000
+    Object.assign(cita, {
+      inicio: `${fecha}T${hora}:00Z`,
+      fin: new Date(Date.parse(`${fecha}T${hora}:00Z`) + minutos * 60_000).toISOString().replace('.000', ''),
+      texto: `${cita.servicio}, lunes 16 de noviembre a las ${hora}`,
+    })
+    this.eventos.push({ tipo: 'cita_cambiada', chatId, detalle: { cita_id: cita.id } })
+    return { ...cita }
+  }
   async cancelar(chatId: number, citaId: number): Promise<Cita> {
     const cita = this.citasGuardadas.find((c) => c.id === citaId && c.chat_id === chatId)
     if (!cita) throw new ErrorApi(422, 'No encuentro esa cita entre tus citas pendientes.')

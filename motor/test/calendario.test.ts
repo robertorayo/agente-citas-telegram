@@ -19,6 +19,15 @@ describe('archivo de calendario (.ics)', () => {
     assert.ok(l.includes('SUMMARY:Fisioterapia · Clínica Alba'))
   })
 
+  it('cada versión de la misma cita lleva el mismo UID y una secuencia mayor', () => {
+    const secuencia = (texto: string) => Number(/^SEQUENCE:(\d+)$/m.exec(texto)?.[1])
+    const antes = ics(CITA, AHORA)
+    const despues = ics({ ...CITA, inicio: '2026-12-02T11:45:00Z', fin: '2026-12-02T12:30:00Z' }, new Date(AHORA.getTime() + 1000))
+    assert.equal(/^UID:.+$/m.exec(antes)?.[0], /^UID:.+$/m.exec(despues)?.[0])
+    assert.ok(secuencia(despues) > secuencia(antes))
+    assert.ok(secuencia(antes) <= 2 ** 31 - 1)
+  })
+
   it('escapa los caracteres especiales del texto', () => {
     const l = lineas(ics({ ...CITA, servicio: 'Rayos X, columna; zona\\lumbar\ncompleta' }, AHORA))
     assert.ok(l.includes('SUMMARY:Rayos X\\, columna\\; zona\\\\lumbar\\ncompleta · Clínica Alba'))

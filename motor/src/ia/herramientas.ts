@@ -46,6 +46,20 @@ export const DEFINICIONES: DefinicionHerramienta[] = [
     parameters: { type: 'object', properties: {} },
   },
   {
+    name: 'cambiar_cita',
+    description:
+      'Cambia el día o la hora de una cita del usuario, en el mismo servicio. Úsala en vez de cancelar y reservar, y solo después de que el usuario confirme la hora nueva.',
+    parameters: {
+      type: 'object',
+      properties: {
+        cita_id: { type: 'integer' },
+        fecha: { type: 'string', description: 'Formato AAAA-MM-DD' },
+        hora: { type: 'string', description: 'Formato HH:MM, una de las horas libres' },
+      },
+      required: ['cita_id', 'fecha', 'hora'],
+    },
+  },
+  {
     name: 'cancelar_cita',
     description: 'Cancela una cita del usuario. Úsala solo después de que el usuario lo confirme.',
     parameters: { type: 'object', properties: { cita_id: { type: 'integer' } }, required: ['cita_id'] },
@@ -75,6 +89,7 @@ const Argumentos = {
   proximos_dias_libres: z.object({ servicio_id: id }),
   consultar_huecos: z.object({ servicio_id: id, fecha: z.string() }),
   reservar_cita: z.object({ servicio_id: id, fecha: z.string(), hora: z.string() }),
+  cambiar_cita: z.object({ cita_id: id, fecha: z.string(), hora: z.string() }),
   cancelar_cita: z.object({ cita_id: id }),
   pasar_a_humano: z.object({ motivo: z.string().optional() }),
 }
@@ -88,7 +103,7 @@ function leer<T>(esquema: z.ZodType<T>, args: Record<string, unknown>): T {
   return r.data
 }
 
-type ApiHerramientas = Pick<Api, 'servicios' | 'diasLibres' | 'huecos' | 'citas' | 'reservar' | 'cancelar'>
+type ApiHerramientas = Pick<Api, 'servicios' | 'diasLibres' | 'huecos' | 'citas' | 'reservar' | 'cambiar' | 'cancelar'>
 
 /** Ejecuta una herramienta y devuelve un resultado serializable. Nunca lanza: los errores vuelven al modelo. */
 export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, nombre: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -125,6 +140,15 @@ export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, 
         const citas = (await api.citas(ctx.chatId)).map((c) => ({ id: c.id, cita: c.texto }))
         ctx.consulta = { de: 'mis_citas', datos: {} }
         return { citas }
+      }
+      case 'cambiar_cita': {
+        const a = leer(Argumentos.cambiar_cita, args)
+        const cita = await api.cambiar(ctx.chatId, a.cita_id, a.fecha, a.hora)
+        ctx.hechas.push(`cita cambiada (${cita.texto})`)
+        ctx.consulta = null
+        // La tarjeta lleva el mismo id: el calendario actualiza la cita en vez de añadir otra.
+        ctx.reservada = cita
+        return { cambiada: true, cita: cita.texto }
       }
       case 'cancelar_cita': {
         const a = leer(Argumentos.cancelar_cita, args)

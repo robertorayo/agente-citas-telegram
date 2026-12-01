@@ -117,6 +117,9 @@ export class Api {
   reservar(chatId: number, servicioId: number, fecha: string, hora: string) {
     return this.pedir(Cita, 'POST', `/interna/conversaciones/${chatId}/citas`, { servicio_id: servicioId, fecha, hora })
   }
+  cambiar(chatId: number, citaId: number, fecha: string, hora: string) {
+    return this.pedir(Cita, 'PATCH', `/interna/conversaciones/${chatId}/citas/${citaId}`, { fecha, hora })
+  }
   cancelar(chatId: number, citaId: number) {
     return this.pedir(Cita, 'DELETE', `/interna/conversaciones/${chatId}/citas/${citaId}`)
   }

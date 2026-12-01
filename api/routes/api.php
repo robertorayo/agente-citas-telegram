@@ -32,6 +32,7 @@ Route::prefix('interna')->middleware(AutorizarMotor::class)->group(function () {
     Route::get('servicios/{servicio_id}/huecos', [AgendaController::class, 'huecos']);
     Route::get('conversaciones/{chat_id}/citas', [AgendaController::class, 'citas']);
     Route::post('conversaciones/{chat_id}/citas', [AgendaController::class, 'reservar']);
+    Route::patch('conversaciones/{chat_id}/citas/{cita_id}', [AgendaController::class, 'cambiar']);
     Route::delete('conversaciones/{chat_id}/citas/{cita_id}', [AgendaController::class, 'cancelar']);
 });
 

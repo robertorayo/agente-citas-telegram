@@ -7,6 +7,7 @@ const nombres: Record<string, string> = {
   conversacion_nueva: 'Conversación nueva',
   cita_reservada: 'Cita reservada',
   cita_cancelada: 'Cita cancelada',
+  cita_cambiada: 'Cita cambiada',
   herramienta: 'Herramienta de la IA',
   traspaso_a_humano: 'Pasada a una persona',
   mensaje_operador: 'Mensaje del operador',

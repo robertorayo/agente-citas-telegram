@@ -148,6 +148,48 @@ describe('agente de IA', () => {
     assert.equal((await escribir(crearNucleo(modelo, api).nucleo, 'Cambia la de medicina por fisio')).salida!.cita?.id, 2)
   })
 
+  it('cambia una cita en un solo paso y la tarjeta es la de la cita cambiada, con el mismo id', async () => {
+    const api = new ApiFalsa()
+    const original = await api.reservar(7, 2, '2026-11-16', '09:00')
+    const modelo = new ModeloSimulado([
+      llamada('cambiar_cita', { cita_id: original.id, fecha: '2026-11-16', hora: '10:30' }),
+      texto('Cambiada a las 10:30.'),
+    ])
+    const r = await escribir(crearNucleo(modelo, api).nucleo, 'Sí, pásala a las 10:30')
+    assert.equal(r.salida!.cita?.id, original.id)
+    assert.equal(r.salida!.cita?.inicio, '2026-11-16T10:30:00Z')
+    assert.equal(api.citasGuardadas.length, 1)
+    assert.match(modelo.recibidos[1]!.at(-1)!.content, /"cambiada":true/)
+  })
+
+  it('si la hora nueva no está libre, el modelo recibe el error y no hay tarjeta', async () => {
+    const api = new ApiFalsa()
+    const original = await api.reservar(7, 2, '2026-11-16', '09:00')
+    const modelo = new ModeloSimulado([
+      llamada('cambiar_cita', { cita_id: original.id, fecha: '2026-11-16', hora: '12:00' }),
+      texto('Esa hora no está libre.'),
+    ])
+    const r = await escribir(crearNucleo(modelo, api).nucleo, 'A las 12')
+    assert.match(modelo.recibidos[1]!.at(-1)!.content, /ya no está disponible/)
+    assert.equal(r.salida!.cita, undefined)
+    assert.equal(api.citasGuardadas[0]!.inicio, '2026-11-16T09:00:00Z')
+  })
+
+  it('el modelo no puede cambiar citas ajenas', async () => {
+    const api = new ApiFalsa()
+    await api.reservar(99, 1, '2026-11-16', '09:00')
+    const modelo = new ModeloSimulado([llamada('cambiar_cita', { cita_id: 1, fecha: '2026-11-16', hora: '10:30' }), texto('No la encuentro.')])
+    await escribir(crearNucleo(modelo, api).nucleo, 'Cambia la cita 1')
+    assert.equal(api.citasGuardadas[0]!.inicio, '2026-11-16T09:00:00Z')
+    assert.match(modelo.recibidos[1]!.at(-1)!.content, /No encuentro esa cita/)
+  })
+
+  it('las instrucciones piden cambiar sin cancelar y confirmar antes', () => {
+    const texto = instrucciones(new Date('2026-11-16T07:00:00Z'), 'Europe/Madrid')
+    assert.match(texto, /usa cambiar_cita, no la canceles/)
+    assert.match(texto, /Antes de reservar, cambiar o cancelar/)
+  })
+
   it('el modelo no puede cancelar citas ajenas', async () => {
     const api = new ApiFalsa()
     await api.reservar(99, 1, '2026-11-16', '09:00')

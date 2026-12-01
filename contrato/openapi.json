@@ -306,6 +306,29 @@
         { "$ref": "#/components/parameters/chatId" },
         { "name": "cita_id", "in": "path", "required": true, "schema": { "type": "integer" } }
       ],
+      "patch": {
+        "tags": ["interna"], "security": [{ "motor": [] }],
+        "summary": "Cambia de día u hora una cita futura del propio paciente, en el mismo servicio y en una sola transacción. Si la hora nueva no está libre, la cita no cambia.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["fecha", "hora"],
+                "properties": {
+                  "fecha": { "type": "string", "format": "date", "examples": ["2026-11-16"] },
+                  "hora": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "examples": ["09:45"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Cambiada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cita" } } } },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      },
       "delete": {
         "tags": ["interna"], "security": [{ "motor": [] }],
         "summary": "Cancela una cita futura del propio paciente. Responde igual si no existe o es de otro.",

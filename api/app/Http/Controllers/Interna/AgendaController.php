@@ -61,6 +61,17 @@ class AgendaController extends Controller
         return response()->json($cita->aJson(), 201);
     }
 
+    public function cambiar(Request $request, int $chat_id, int $cita_id): JsonResponse
+    {
+        $datos = $request->validate([
+            'fecha' => ['required', 'string', 'date_format:Y-m-d'],
+            'hora' => ['required', 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+        ]);
+        $cita = $this->agenda->cambiar($chat_id, $cita_id, $datos['fecha'], $datos['hora'], CarbonImmutable::now());
+
+        return response()->json($cita->aJson());
+    }
+
     public function cancelar(int $chat_id, int $cita_id): JsonResponse
     {
         return response()->json($this->agenda->cancelar($chat_id, $cita_id, CarbonImmutable::now())->aJson());
