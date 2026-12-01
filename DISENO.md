@@ -1,122 +1,148 @@
 ---
 version: alpha
-name: "Clínica Alba · chat web"
-description: "Widget de chat de citas de una clínica ficticia: cercano, luminoso y claro, con el degradado de amanecer de la marca."
+name: "Clínica Alba · web y chat"
+description: "Web de demostración de un asistente de citas para una clínica ficticia: serena, cercana y puntual, contada como un día en la clínica, de antes de abrir al atardecer."
 colors:
-  primary: "#ff3d8b"
-  secondary: "#7c4dff"
-  neutral: "#6b6585"
-  background: "#fbf9ff"
-  text: "#1a1433"
-  gradient-start: "#ff6b5b"
-  accent-text: "#5b2fd6"
-  success: "#0b7a55"
-  success-bg: "#e6f8f1"
-  border: "#ecdfff"
+  night: "#1d1915"
+  first-light: "#f3e6d6"
+  morning: "#f8f3ea"
+  card: "#fffdf9"
+  text: "#1f1b16"
+  text-secondary: "#5e554a"
+  text-muted: "#6f665a"
+  on-dark: "#f3ede4"
+  on-dark-secondary: "#c9c0b3"
+  accent: "#c4432b"
+  accent-hover: "#a8361f"
+  sun: "#f6b66c"
+  positive: "#16a34a"
 typography:
-  title:
-    fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
-    fontSize: 16px
-    fontWeight: 700
-    lineHeight: 1.3
+  display:
+    fontFamily: "Georgia, Times New Roman, serif"
+    fontSize: 68px
+    fontWeight: 400
+    lineHeight: 1.02
+    letterSpacing: -0.02em
+  section-title:
+    fontFamily: "Georgia, Times New Roman, serif"
+    fontSize: 52px
+    fontWeight: 400
+    lineHeight: 1.06
   body:
     fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
-    fontSize: 14px
+    fontSize: 15px
     fontWeight: 400
-    lineHeight: 1.45
-  label:
-    fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
-    fontSize: 12.5px
-    fontWeight: 600
-    lineHeight: 1.3
+    lineHeight: 1.5
+  hours:
+    fontFamily: "Cascadia Mono, Consolas, ui-monospace, monospace"
+    fontSize: 13px
+    fontWeight: 400
+    lineHeight: 1.6
 rounded:
-  sm: 14px
-  md: 18px
-  lg: 20px
-  xl: 26px
-  pill: 999px
+  tag: 6px
+  control: 10px
+  card: 16px
+  panel: 20px
 spacing:
-  sm: 8px
-  md: 14px
-  lg: 18px
+  control: 12px
+  card: 32px
+  section: 128px
+  section-mobile: 80px
 motion:
   base:
-    duration: 380ms
-    timingFunction: cubic-bezier(.22,1,.36,1)
+    duration: 150ms
+    timingFunction: cubic-bezier(.22, 1, .36, 1)
+  entrance:
+    duration: 500ms
+    timingFunction: cubic-bezier(.22, 1, .36, 1)
 components:
-  button-primary:
-    backgroundColor: "linear-gradient(120deg, {colors.gradient-start}, {colors.primary} 45%, {colors.secondary})"
+  button-primary-dark:
+    backgroundColor: "{colors.on-dark}"
+    textColor: "{colors.night}"
+    rounded: "{rounded.control}"
+  button-accent:
+    backgroundColor: "{colors.accent}"
     textColor: "#ffffff"
-    typography: "{typography.label}"
-    rounded: "{rounded.sm}"
-    padding: "10px"
+    rounded: "{rounded.control}"
+  hour-slot:
+    typography: "{typography.hours}"
+    rounded: "{rounded.tag}"
   appointment-card:
-    backgroundColor: "#ffffff"
-    textColor: "{colors.text}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.md}"
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.card}"
 ---
 
 ## Overview
 
-Chat de citas flotante (`web/widget.js`) de Clínica Alba, centro ficticio de demostración. Debe sentirse cercano y
-fiable, no clínico ni frío. La tarjeta de cita confirmada sale del boceto A («tarjeta tipo billete»), elegido el
-1 de diciembre de 2026.
+Web de demostración (`web/clinica.html`) y chat de citas (`web/widget.js`) de Clínica Alba, centro ficticio. La
+página cuenta un día en la clínica al bajar: antes de abrir (inicio oscuro, con la luz del amanecer entrando por la
+ventana), primera luz (servicios), media mañana (cómo probarlo) y atardecer (Telegram y pie). Sale del boceto 2 «Luz
+por la ventana», elegido el 2 de diciembre de 2026, tras una pasada de `unslop` y referencias de webs sanitarias
+premiadas en Awwwards (Namaha Healthcare, Institute of Health).
 
 ## Colors
 
-- Degradado de marca (`gradient-start` → `primary` → `secondary`): cabecera, burbujas del paciente y botones principales.
-- `background`: fondo de la conversación. Las burbujas del asistente y las tarjetas, en blanco.
-- `text` para el texto principal y `neutral` para los datos secundarios.
-- `success` sobre `success-bg`: el sello «Confirmada».
-- `accent-text`: texto de los botones de opciones.
-- Contraste medido (WCAG 2), el 1 de diciembre de 2026:
-  - `text` sobre blanco: 17,6:1. `neutral` sobre blanco: 5,5:1. `success` sobre `success-bg`: 4,9:1.
-  - Día de la semana de la tarjeta (#e0256f) sobre blanco: 4,5:1, justo en el mínimo AA.
-  - `accent-text` sobre el fondo de los botones de opciones (#faf7ff): 7,0:1.
-  - Blanco sobre el degradado: 2,8:1 en el coral, 3,3:1 en el rosa y 4,8:1 en el violeta. El texto blanco de
-    cabecera, burbujas del paciente y botones con degradado no llega a AA (4,5:1) en su parte coral y rosa.
-    [pendiente: decidir cómo corregirlo sin perder el degradado de la marca].
+- Neutros cálidos: `night` para el inicio, la cabecera y el atardecer; `first-light` y `morning` para las secciones
+  claras; `card` para tarjetas y ventanas.
+- Un solo acento, `accent` (terracota): el botón del chat, la hora elegida, los números de los pasos y la franja de la
+  tarjeta de cita. `sun` solo sobre `night`: la palabra destacada del titular, el sol del logo y el usuario de Telegram.
+- Los cambios de tono entre secciones nunca son un corte: amanecer (marrón → ámbar → crema) al salir del inicio,
+  fundido de `first-light` a `morning` y atardecer (crema → ámbar → marrón) antes del pie. Son el único sitio donde
+  hay degradados de varios tonos, y lo que cuentan es el paso del día.
+- Contraste medido (WCAG 2): `on-dark` sobre `night` 15:1, `on-dark-secondary` 9,7:1, `sun` 9,8:1; `text-secondary`
+  sobre `first-light` 6:1 y sobre `morning` 6,6:1; `text-muted` 4,6:1 y 5,1:1; blanco sobre `accent` 5:1; `accent`
+  sobre `morning` 4,5:1.
 
 ## Typography
 
-Fuentes del sistema (Segoe UI en Windows, la del sistema en el resto): no se descarga ninguna. `title` para el servicio
-de la tarjeta, `body` para los mensajes y `label` para botones y etiquetas.
+Fuentes del sistema, sin descargar ninguna: Georgia para titulares y títulos de sección, Segoe UI para el texto y
+Cascadia Mono o Consolas para las horas. Pesos 400 y 500, y 600 solo en el nombre de la clínica. La palabra destacada del titular va en cursiva y en `sun`:
+es la única cursiva de la página.
 
 ## Layout
 
-Caja de 380 px de ancho como máximo (`calc(100vw - 32px)` en móvil), anclada abajo a la derecha. La tarjeta ocupa el
-92 % del ancho de la conversación: 78 px para el bloque de fecha y el resto para los datos.
+Ancho máximo 1200 px con 32 px de margen (20 en móvil). Inicio en dos columnas (texto y conversación de ejemplo), a
+una columna en móvil. Servicios: título a la izquierda y lista a la derecha. Cómo probarlo: tarjetas de 880 px como
+máximo que se quedan pegadas arriba al bajar.
 
 ## Elevation & Depth
 
-Sombras suaves teñidas de violeta en las burbujas y en la tarjeta. La caja del chat, con una sombra más profunda.
+Sombras neutras y suaves: `0 8px 24px rgba(31,27,22,.06)` en tarjetas, más profunda en la ventana del inicio y en la
+caja del chat, que flotan sobre fondo oscuro. Líneas finas al 9 % del color del texto.
 
 ## Shapes
 
-Esquinas grandes: 26 px en la caja, 18 px en las burbujas, 20 px en la tarjeta, 14 px en botones y campos, y píldora en
-los botones de opciones. La tarjeta lleva una franja de 6 px del degradado arriba y un corte punteado entre fecha y datos.
+Radios: 6 px en las horas, 10 px en botones y campos, 16 px en tarjetas, 20 px en ventanas y paneles. El botón
+flotante del chat es una píldora. La tarjeta de cita lleva una franja de 4 px en `accent` y un corte punteado.
 
 ## Motion
 
-Las burbujas y la tarjeta aparecen subiendo y creciendo un poco (`ca-brotar`, 380 ms). La marca ✓ del sello se dibuja
-una vez. Con `prefers-reduced-motion: reduce` no hay animaciones ni desplazamientos al pasar el ratón.
+Una entrada al cargar (el texto y la conversación suben 8 px, la luz del inicio se aclara). Con el scroll, donde el
+navegador lo soporta (`animation-timeline: view()`): el rayo de la primera luz cae un poco y cada tarjeta de los pasos
+se encoge cuando llega la siguiente. El amanecer y el atardecer son el fondo de su propia sección y no se mueven: como
+capa encima dejaban ver una línea en el borde de la sección. Nada se mueve en bucle salvo el aviso de «escribiendo»
+del chat. Con `prefers-reduced-motion: reduce` todo queda quieto.
 
 ## Voice & Content Strategy
 
-Tuteo, frases cortas, sin tecnicismos. Botones con el verbo de lo que hacen («Añadir al calendario», «Pedir cita»).
-Siempre visible que el centro es ficticio.
+Tuteo, frases cortas y sin punto final en titulares, botones y entradillas de una frase. Sin exclamaciones. Siempre
+visible que el centro es ficticio.
 
 ## Components
 
-- **Tarjeta de cita confirmada:** a la izquierda, el bloque de fecha (día de la semana, número y mes); a la derecha,
-  el sello «Confirmada», el servicio, las horas de inicio y fin con la duración, y el lugar. Debajo, el botón
-  «Añadir al calendario», que descarga el `.ics`. Foco visible con un contorno violeta.
-- **Botones de opciones:** píldoras con borde violeta claro; al pasar el ratón se llenan con el degradado.
+- **Ventana del chat de ejemplo:** cabecera con el punto verde de en línea, mensajes del paciente en `text` sobre
+  `card`, horas en mono con la elegida en `accent` y la tarjeta de cita.
+- **Tarjeta de cita (widget):** fecha en serifa, horas en mono, sello «Confirmada» y botón «Añadir al calendario» en
+  superficie clara con borde fino.
+- **Atajos del chat:** botones de 8 px de radio con borde terracota; se rellenan de `accent` al pasar el ratón.
+- **Pasos:** número grande en serifa y `accent`, título en serifa y texto en `text-secondary`.
 
 ## Do's and Don'ts
 
-- Sí: la tarjeta va además del mensaje de texto de confirmación, que es lo que guarda el historial y lee el panel.
-- Sí: las horas en la zona de la clínica (Europe/Madrid).
-- No: la burbuja de confirmación con degradado e iconos emoji (boceto B), descartada.
-- No: tarjeta guardada en el historial; al recargar la página queda solo el texto.
+- Sí: el producto real (conversación, horas, tarjeta de cita) como imagen del inicio.
+- Sí: transiciones de tono entre secciones; nunca un corte de color brusco.
+- No: el degradado coral → rosa → violeta, las manchas difuminadas, los brillos y los iconos con degradado de la
+  versión anterior.
+- No: emojis en la interfaz ni movimiento en bucle (el botón flotante ya no late ni brilla).
+- No: el boceto 1 «Sol en el horizonte» (claro) ni el boceto B «Mostrador de la clínica» (frío, verde azulado).
+- [pendiente: el panel de recepción (`panel/`) sigue con la estética anterior y su propio favicon].
