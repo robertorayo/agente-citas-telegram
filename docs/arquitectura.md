@@ -60,7 +60,9 @@ que llega de fuera (Telegram, websocket, la API, el modelo de IA) se valida con 
 3. Guardarraíles, en este orden: límite de mensajes, longitud, urgencia (traspaso y 112), petición de una persona
    (traspaso), consejo médico (se rechaza).
 4. Si es una **acción** (botón), la resuelve el motor de flujos con `clinica.json`. Si es **texto**, la resuelve
-   el agente de IA, que puede llamar a las herramientas (cada una es una llamada a la API).
+   el agente de IA, que puede llamar a las herramientas, que consultan la API (pasar a una persona lo resuelve el motor). Las que tocan una cita
+   (reservar, cambiar, cancelar) no escriben: comprueban los datos y devuelven el paso de confirmación del flujo,
+   así que la cita solo cambia cuando el paciente pulsa el botón.
 5. La respuesta es una **salida** común: `{ texto, botones: [[{ texto, accion }]] }`. El canal la pinta:
    en Telegram como teclado en línea; en la web, como botones dentro del chat.
 6. La API guarda la respuesta y, si hubo traspaso, el motor avisa al operador por Telegram.

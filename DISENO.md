@@ -91,7 +91,7 @@ premiadas en Awwwards (Namaha Healthcare, Institute of Health).
   hay degradados de varios tonos, y lo que cuentan es el paso del día.
 - Contraste medido (WCAG 2): `on-dark` sobre `night` 15:1, `on-dark-secondary` 9,7:1, `sun` 9,8:1; `text-secondary`
   sobre `first-light` 6:1 y sobre `morning` 6,6:1; `text-muted` 4,6:1 y 5,1:1; blanco sobre `accent` 5:1; `accent`
-  sobre `morning` 4,5:1.
+  sobre `morning` 4,5:1; el sello «Confirmada» de la tarjeta de cita, `#166534` sobre `#e8f5ec`, 6,4:1.
 
 ## Typography
 

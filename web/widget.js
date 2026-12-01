@@ -85,7 +85,7 @@
     '.ca-tarjeta-fecha strong{font:400 30px/1 ' + SERIF + '}',
     '.ca-tarjeta-fecha span{font-size:12px;color:' + TEXTO_3 + '}',
     '.ca-tarjeta-datos{padding:12px 16px;min-width:0}',
-    '.ca-tarjeta-estado{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#15803d;background:#e8f5ec;border-radius:6px;padding:2px 8px}',
+    '.ca-tarjeta-estado{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#166534;background:#e8f5ec;border-radius:6px;padding:2px 8px}',
     '.ca-tarjeta-estado svg{width:12px;height:12px}',
     '.ca-tarjeta-datos b{display:block;margin:8px 0 2px;font:400 18px/1.2 ' + SERIF + '}',
     '.ca-tarjeta-datos p{margin:0;color:' + TEXTO_2 + ';font-size:13px}',
