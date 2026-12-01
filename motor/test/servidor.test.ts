@@ -5,7 +5,7 @@ import { CanalPanel, mismoSecreto } from '../src/canales/panel.js'
 import { MARCA_CONVERSACION, teclado, textoAviso } from '../src/canales/telegram.js'
 import { CanalWeb } from '../src/canales/web.js'
 import { leerConfig } from '../src/config.js'
-import { crearServidor, ipCliente } from '../src/servidor.js'
+import { cabecerasSeguridad, crearServidor, ipCliente } from '../src/servidor.js'
 import { crearNucleo } from './falsos.js'
 
 describe('Telegram', () => {
@@ -86,6 +86,31 @@ describe('servidor', () => {
     const r = await fetch(`${base}/panel/..%2F..%2Fmotor%2Fpackage.json`)
     assert.notEqual(r.headers.get('content-type'), 'application/json')
     assert.doesNotMatch(await r.text(), /"grammy"/)
+  })
+
+  it('la web sale con cabeceras de seguridad: solo scripts propios y sin poder meterla en un iframe', async () => {
+    const r = await fetch(`${base}/`)
+    assert.equal(r.status, 200)
+    const csp = r.headers.get('content-security-policy') ?? ''
+    assert.match(csp, /script-src 'self'(;|$)/)
+    assert.match(csp, /frame-ancestors 'none'/)
+    assert.equal(r.headers.get('x-frame-options'), 'DENY')
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(r.headers.get('strict-transport-security'), null)
+    // Con script-src 'self', un <script> en línea no se ejecutaría: la web no puede tener ninguno.
+    assert.doesNotMatch(await r.text(), /<script(?![^>]*\bsrc=)[^>]*>/)
+  })
+
+  it('también las respuestas de error llevan las cabeceras', async () => {
+    const r = await fetch(`${base}/no-existe`)
+    assert.equal(r.status, 404)
+    assert.match(r.headers.get('content-security-policy') ?? '', /default-src 'self'/)
+  })
+
+  it('detrás de HTTPS añade HSTS y permite el websocket de su propio dominio', () => {
+    const c = cabecerasSeguridad('https://clinica.example')
+    assert.equal(c['Strict-Transport-Security'], 'max-age=31536000')
+    assert.match(c['Content-Security-Policy']!, /connect-src 'self' wss:\/\/clinica\.example;/)
   })
 
   it('compara secretos en tiempo constante y no acepta vacíos', () => {

@@ -431,4 +431,8 @@
   cerrar.addEventListener('click', function () { alternar(false); boton.focus(); });
   form.addEventListener('submit', function (e) { e.preventDefault(); enviar(entrada.value); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && abierto) alternar(false); });
+  // Sin script en línea en la página: la política de seguridad (CSP) solo deja ejecutar archivos del propio servidor.
+  document.addEventListener('click', function (e) {
+    if (!abierto && e.target instanceof Element && e.target.closest('[data-abrir-chat]')) alternar(true);
+  });
 })();

@@ -40,6 +40,37 @@ const TIPOS: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
+/**
+ * Cabeceras de seguridad de todas las respuestas. La CSP solo deja ejecutar scripts del propio servidor (la web no
+ * tiene ninguno en línea); los estilos en línea hacen falta porque el widget inyecta su <style> y la web usa
+ * style="--n:…". El websocket se nombra aparte porque Safari no siempre cuenta wss:// como 'self'.
+ */
+export function cabecerasSeguridad(urlPublica: string): Record<string, string> {
+  const enHttps = urlPublica.startsWith('https://')
+  const websocket = enHttps ? ` wss://${new URL(urlPublica).host}` : ''
+  const cabeceras: Record<string, string> = {
+    'Content-Security-Policy': [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data:",
+      `connect-src 'self'${websocket}`,
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join('; '),
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+  }
+  // Solo detrás de HTTPS: en local (http://127.0.0.1) el navegador la ignora y no aporta nada.
+  if (enHttps) cabeceras['Strict-Transport-Security'] = 'max-age=31536000'
+  return cabeceras
+}
+
 export interface Piezas {
   config: Config
   nucleo: Nucleo
@@ -93,7 +124,6 @@ async function archivo(res: ServerResponse, carpeta: string, relativo: string, c
     res.writeHead(200, {
       'Content-Type': TIPOS[path.extname(destino)] ?? 'application/octet-stream',
       'Cache-Control': cache,
-      'X-Content-Type-Options': 'nosniff',
     })
     res.end(contenido)
     return true
@@ -174,7 +204,9 @@ export function crearServidor(p: Piezas): http.Server {
     json(res, api ? 200 : 503, { ok: api, api, ia: nucleo.modelo !== null, telegram: telegram !== null })
   }
 
+  const seguridad = cabecerasSeguridad(config.urlPublica)
   const servidor = http.createServer(async (req, res) => {
+    for (const [nombre, valor] of Object.entries(seguridad)) res.setHeader(nombre, valor)
     const url = new URL(req.url ?? '/', 'http://motor')
     const ruta = url.pathname
     try {
