@@ -173,6 +173,16 @@ describe('chat web y modo demo', function () {
         expect($codigos->take(10)->unique()->all())->toBe([201])->and($codigos->last())->toBe(429);
     });
 
+    it('otra web no puede leer la API desde el navegador de un visitante (sin CORS)', function () {
+        $this->postJson('/api/web/sesion', [], ['Origin' => 'https://otra-web.example'])
+            ->assertCreated()
+            ->assertHeaderMissing('Access-Control-Allow-Origin');
+        $this->call('OPTIONS', '/api/web/sesion', [], [], [], [
+            'HTTP_ORIGIN' => 'https://otra-web.example',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
+        ])->assertHeaderMissing('Access-Control-Allow-Origin');
+    });
+
     it('no deja que un visitante vea ni toque lo de otros', function () {
         ana(); // alguien de Telegram
         $a = visitante();

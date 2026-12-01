@@ -4,6 +4,7 @@ use App\Dominio\Agenda;
 use App\Dominio\ErrorAgenda;
 use App\Dominio\Fechas;
 use App\Models\Cita;
+use App\Models\Evento;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +84,7 @@ it('cambia la hora de una cita en el mismo servicio, conserva su id y libera el 
         ->and($this->agenda->citasFuturas(1, ahora()))->toHaveCount(1)
         ->and($horas($this->agenda->huecosLibres(FISIO, hora(0), ahora())))->toContain('09:00')
         ->and($horas($this->agenda->huecosLibres(FISIO, hora(0, 0, '2026-11-17'), ahora())))->not->toContain('16:00');
-    expect(\App\Models\Evento::where('tipo', 'cita_cambiada')->first()->detalle)
+    expect(Evento::where('tipo', 'cita_cambiada')->first()->detalle)
         ->toMatchArray(['cita_id' => $cita->id, 'antes' => '2026-11-16T09:00:00+01:00', 'inicio' => '2026-11-17T16:00:00+01:00']);
 });
 
@@ -97,7 +98,7 @@ it('si la hora nueva no está libre, la cita se queda como estaba', function () 
         ->and(fn () => $this->agenda->cambiar(1, $cita->id, '16/11/2026', '10:20', ahora()))->toThrow(ErrorAgenda::class, 'no son válidas')
         ->and(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-16', '09:00', ahora()))->toThrow(ErrorAgenda::class, 'ya es a esa hora');
     expect($cita->fresh()->inicio->equalTo(hora(9)))->toBeTrue()
-        ->and(\App\Models\Evento::where('tipo', 'cita_cambiada')->count())->toBe(0);
+        ->and(Evento::where('tipo', 'cita_cambiada')->count())->toBe(0);
 });
 
 it('solo cambia citas propias y confirmadas, y no la solapa con otra del paciente', function () {
