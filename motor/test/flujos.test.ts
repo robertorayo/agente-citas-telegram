@@ -18,6 +18,12 @@ describe('formato del flujo', () => {
     assert.throws(() => Flujo.parse(f), /no_existe/)
   })
 
+  it('rechaza un flujo con dos pasos que confirman la misma operación', () => {
+    const f = flujoJson()
+    f.pasos.otro_confirmar = { texto: '¿Seguro?', botones: [{ texto: 'Sí', ir: 'reservar' }] }
+    assert.throws(() => Flujo.parse(f), /Varios pasos confirman «reservar»: confirmar, otro_confirmar/)
+  })
+
   it('rechaza campos desconocidos y textos que faltan', () => {
     const f = flujoJson()
     f.pasos.menu.colores = 'rojo'

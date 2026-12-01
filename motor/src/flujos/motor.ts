@@ -14,11 +14,13 @@ export interface Datos {
   c?: number // cita
 }
 
-/** Una lista de la agenda que se ha consultado («opciones.de» del flujo) y los datos ya elegidos para llegar a ella. */
-export interface Consulta {
-  de: NonNullable<Paso['opciones']>['de']
-  datos: Datos
-}
+/**
+ * Lo que acompaña con botones a una respuesta de la IA: una lista de la agenda que ha consultado («opciones.de» del
+ * flujo) o una operación que ha propuesto y que el paciente tiene que confirmar pulsando un botón.
+ */
+export type Consulta =
+  | { de: NonNullable<Paso['opciones']>['de']; datos: Datos }
+  | { confirmar: 'reservar' | 'cambiar' | 'cancelar'; datos: Datos }
 
 const PARTE = /^(?:s\d{1,6}|d\d{8}|h\d{4}|c\d{1,10})$/
 
@@ -73,7 +75,7 @@ function enFilas(botones: Boton[], columnas = 1): Boton[][] {
   return filas
 }
 
-type ApiFlujos = Pick<Api, 'servicios' | 'diasLibres' | 'huecos' | 'citas' | 'reservar' | 'cancelar'>
+type ApiFlujos = Pick<Api, 'servicios' | 'diasLibres' | 'huecos' | 'citas' | 'reservar' | 'cambiar' | 'cancelar'>
 
 interface Elemento {
   vars: Record<string, string | number>
@@ -106,21 +108,33 @@ export class MotorFlujos {
     return this.flujo.pasos[this.flujo.inicio]!.botones?.find((b) => codificar(b.ir) === accion)?.texto
   }
 
+  /** El paso sin operación propia que muestra esa lista, o cuyos botones llevan a esa operación (el de confirmarla). */
+  private pasoDe(consulta: Consulta): Paso | undefined {
+    const pasos = Object.values(this.flujo.pasos)
+    if ('de' in consulta) return pasos.find((p) => p.opciones?.de === consulta.de && !p.hacer)
+    return pasos.find((p) => !p.hacer && p.botones?.some((b) => this.flujo.pasos[b.ir]?.hacer === consulta.confirmar))
+  }
+
   /**
-   * Los botones del paso que muestra esa lista de la agenda (el que tiene esas «opciones.de»), para acompañar una
-   * respuesta de la IA. Sin consulta, o si el flujo no tiene ese paso, el menú.
+   * Los botones que acompañan una respuesta de la IA: los del paso que muestra lo que ha consultado o los del paso que
+   * confirma lo que ha propuesto. Sin consulta, o si el flujo no tiene ese paso, el menú.
    */
   async botonesDe(consulta: Consulta | null, chatId: number): Promise<Boton[][]> {
-    const paso = consulta && Object.values(this.flujo.pasos).find((p) => p.opciones?.de === consulta.de && !p.hacer)
-    if (!consulta || !paso) return this.menu()
+    const salida = await this.salidaDe(consulta, chatId)
+    return salida?.botones.length ? salida.botones : this.menu()
+  }
+
+  /** El texto y los botones de ese paso, o null si no hay paso o la agenda falla al montarlo. */
+  async salidaDe(consulta: Consulta | null, chatId: number): Promise<Salida | null> {
+    const paso = consulta && this.pasoDe(consulta)
+    if (!consulta || !paso) return null
     try {
       // Un paso sin «hacer» no pasa nunca a una persona.
-      const salida = await this.mostrar(paso, consulta.datos, { chatId, pedirHumano: async () => this.flujo.textos.botonNoValido })
-      return salida.botones.length ? salida.botones : this.menu()
+      return await this.mostrar(paso, consulta.datos, { chatId, pedirHumano: async () => this.flujo.textos.botonNoValido })
     } catch (e) {
       // Los botones son un extra: si la agenda falla al repetir la consulta, la respuesta de la IA sale igual.
       if (!(e instanceof ErrorApi)) console.warn('No se pudieron montar los botones de la consulta:', e)
-      return this.menu()
+      return null
     }
   }
 
@@ -165,6 +179,11 @@ export class MotorFlujos {
           if (datos.s === undefined || !datos.d || !datos.h) return this.noValido()
           reservada = await this.api.reservar(ctx.chatId, datos.s, isoDia(datos.d), isoHora(datos.h))
           vars.cita = reservada.texto
+        } else if (paso.hacer === 'cambiar') {
+          if (datos.c === undefined || !datos.d || !datos.h) return this.noValido()
+          // La tarjeta conserva el id de la cita: el calendario la actualiza en vez de añadir otra.
+          reservada = await this.api.cambiar(ctx.chatId, datos.c, isoDia(datos.d), isoHora(datos.h))
+          vars.cita = reservada.texto
         } else {
           if (datos.c === undefined) return this.noValido()
           vars.cita = (await this.api.cancelar(ctx.chatId, datos.c)).texto
@@ -193,7 +212,7 @@ export class MotorFlujos {
 
     // 3) Los botones fijos, el de volver y el menú. Los fijos conservan los datos elegidos hasta ahora.
     const filas = enFilas(botones, paso.columnas)
-    const fijos = (paso.botones ?? []).map((b) => ({ texto: b.texto, accion: codificar(b.ir, datos) }))
+    const fijos = (paso.botones ?? []).map((b) => ({ texto: b.texto, accion: codificar(b.ir, b.ir === this.flujo.inicio ? {} : datos) }))
     filas.push(...enFilas(fijos, paso.columnas ?? fijos.length))
     if (paso.volver) {
       const texto = paso.volver === this.flujo.inicio ? '« Menú' : '« Atrás'

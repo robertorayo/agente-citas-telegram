@@ -15,7 +15,7 @@ const Opciones = z.strictObject({
   guardar: z.enum(['servicio', 'dia', 'hora', 'cita']),
 })
 const Paso = z.strictObject({
-  hacer: z.enum(['reservar', 'cancelar', 'pasar_a_humano']).optional(),
+  hacer: z.enum(['reservar', 'cambiar', 'cancelar', 'pasar_a_humano']).optional(),
   texto: Texto,
   siVacio: Texto.optional(),
   siError: Texto.optional(),
@@ -50,6 +50,13 @@ export const Flujo = z
       p.botones?.forEach((b) => existe(b.ir, `El botón «${b.texto}» de «${id}»`))
       if (p.opciones) existe(p.opciones.ir, `Las opciones de «${id}»`)
       if (p.volver) existe(p.volver, `«volver» de «${id}»`)
+    }
+    // Cuando la IA propone una operación, el motor busca el paso que la confirma: tiene que haber uno solo.
+    for (const hacer of ['reservar', 'cambiar', 'cancelar'] as const) {
+      const confirman = Object.entries(f.pasos)
+        .filter(([, p]) => !p.hacer && p.botones?.some((b) => f.pasos[b.ir]?.hacer === hacer))
+        .map(([id]) => id)
+      if (confirman.length > 1) ctx.addIssue({ code: 'custom', message: `Varios pasos confirman «${hacer}»: ${confirman.join(', ')}` })
     }
   })
 

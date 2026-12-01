@@ -69,10 +69,12 @@ describe('API interna', function () {
         $this->getJson('/api/interna/servicios/2/dias-libres?cuantos=2', MOTOR)
             ->assertExactJson([['fecha' => '2026-11-16', 'texto' => 'lunes 16 de noviembre'], ['fecha' => '2026-11-17', 'texto' => 'martes 17 de noviembre']]);
         $this->getJson('/api/interna/servicios/2/huecos?fecha=2026-11-16', MOTOR)->assertJsonPath('horas.0', '09:00');
+        $this->getJson('/api/interna/servicios/2/huecos?fecha=2026-11-16&sin_cita=abc', MOTOR)->assertStatus(422);
 
         $cita = $this->postJson('/api/interna/conversaciones/7/citas', ['servicio_id' => 2, 'fecha' => '2026-11-16', 'hora' => '09:00'], MOTOR)
             ->assertCreated()->assertJsonPath('texto', 'Fisioterapia, lunes 16 de noviembre a las 09:00')
-            ->assertJsonPath('inicio', '2026-11-16T08:00:00Z')->assertJsonPath('fin', '2026-11-16T08:45:00Z')->json();
+            ->assertJsonPath('inicio', '2026-11-16T08:00:00Z')->assertJsonPath('fin', '2026-11-16T08:45:00Z')
+            ->assertJsonPath('servicio_id', 2)->json();
         $this->postJson('/api/interna/conversaciones/7/citas', ['servicio_id' => 2, 'fecha' => '2026-11-16', 'hora' => '09:00'], MOTOR)
             ->assertStatus(422)->assertJsonPath('error', 'Esa hora ya no está disponible. Elige otra, por favor.');
         $this->getJson('/api/interna/conversaciones/7/citas', MOTOR)->assertJsonCount(1)->assertJsonPath('0.fin', '2026-11-16T08:45:00Z');

@@ -29,6 +29,7 @@ const Cita = z.object({
   id: z.number().int(),
   chat_id: z.number().int(),
   nombre: z.string(),
+  servicio_id: z.number().int(),
   servicio: z.string(),
   inicio: z.string(),
   fin: z.string(),
@@ -108,8 +109,10 @@ export class Api {
   diasLibres(servicioId: number, cuantos = 6) {
     return this.pedir(z.array(Dia), 'GET', `/interna/servicios/${servicioId}/dias-libres?cuantos=${cuantos}`)
   }
-  huecos(servicioId: number, fecha: string) {
-    return this.pedir(z.object({ dia: Dia, horas: z.array(z.string()) }), 'GET', `/interna/servicios/${servicioId}/huecos?fecha=${encodeURIComponent(fecha)}`)
+  /** `sinCita`: la cita que se va a cambiar, que no cuenta como ocupada. */
+  huecos(servicioId: number, fecha: string, sinCita?: number) {
+    const extra = sinCita === undefined ? '' : `&sin_cita=${sinCita}`
+    return this.pedir(z.object({ dia: Dia, horas: z.array(z.string()) }), 'GET', `/interna/servicios/${servicioId}/huecos?fecha=${encodeURIComponent(fecha)}${extra}`)
   }
   citas(chatId: number) {
     return this.pedir(z.array(Cita), 'GET', `/interna/conversaciones/${chatId}/citas`)

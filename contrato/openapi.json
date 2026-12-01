@@ -83,11 +83,12 @@
       },
       "Cita": {
         "type": "object",
-        "required": ["id", "chat_id", "nombre", "servicio", "inicio", "fin", "texto"],
+        "required": ["id", "chat_id", "nombre", "servicio_id", "servicio", "inicio", "fin", "texto"],
         "properties": {
           "id": { "type": "integer" },
           "chat_id": { "type": "integer", "format": "int64" },
           "nombre": { "type": "string" },
+          "servicio_id": { "type": "integer" },
           "servicio": { "type": "string" },
           "inicio": { "type": "string", "format": "date-time" },
           "fin": { "type": "string", "format": "date-time" },
@@ -267,7 +268,10 @@
       "parameters": [{ "name": "servicio_id", "in": "path", "required": true, "schema": { "type": "integer" } }],
       "get": {
         "tags": ["interna"], "security": [{ "motor": [] }],
-        "parameters": [{ "name": "fecha", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } }],
+        "parameters": [
+          { "name": "fecha", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
+          { "name": "sin_cita", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1 }, "description": "Cita que se va a cambiar: no cuenta como ocupada, igual que al hacer el cambio." }
+        ],
         "responses": {
           "200": { "description": "Horas libres (HH:MM, hora de Madrid)", "content": { "application/json": { "schema": {
             "type": "object", "required": ["dia", "horas"],

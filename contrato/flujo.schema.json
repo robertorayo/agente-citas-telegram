@@ -75,7 +75,7 @@
       "properties": {
         "hacer": {
           "description": "Operación que se ejecuta al entrar en el paso, antes de mostrar el texto.",
-          "enum": ["reservar", "cancelar", "pasar_a_humano"]
+          "enum": ["reservar", "cambiar", "cancelar", "pasar_a_humano"]
         },
         "texto": { "$ref": "#/$defs/plantilla" },
         "siVacio": { "description": "Texto si la fuente de las opciones no devuelve nada.", "$ref": "#/$defs/plantilla" },

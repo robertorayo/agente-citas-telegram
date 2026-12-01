@@ -2,9 +2,14 @@
 //
 // El modelo solo elige qué herramienta llamar y con qué datos. Quién es el paciente (chatId) lo pone el motor,
 // nunca el modelo: así un mensaje manipulado no puede consultar ni cancelar citas de otra persona.
+//
+// Reservar, cambiar y cancelar no se hacen desde aquí: la herramienta comprueba que se puede y el paciente recibe un
+// botón para confirmarlo. La operación solo ocurre cuando lo pulsa (una acción del flujo), así que un mensaje que
+// engañe al modelo no puede reservar, mover ni anular nada por su cuenta.
 import { z } from 'zod'
 import { type Api, type Cita, ErrorApi } from '../api.js'
-import type { Consulta } from '../flujos/motor.js'
+import { fechaLegible } from '../flujos/motor.js'
+import type { Consulta, Datos } from '../flujos/motor.js'
 import type { DefinicionHerramienta } from './modelo.js'
 
 export const DEFINICIONES: DefinicionHerramienta[] = [
@@ -29,7 +34,8 @@ export const DEFINICIONES: DefinicionHerramienta[] = [
   },
   {
     name: 'reservar_cita',
-    description: 'Reserva una cita. Úsala solo después de que el usuario confirme servicio, día y hora.',
+    description:
+      'Prepara la reserva de una cita y le muestra al usuario un botón para confirmarla. No la reserva: solo queda hecha si el usuario pulsa el botón.',
     parameters: {
       type: 'object',
       properties: {
@@ -48,7 +54,7 @@ export const DEFINICIONES: DefinicionHerramienta[] = [
   {
     name: 'cambiar_cita',
     description:
-      'Cambia el día o la hora de una cita del usuario, en el mismo servicio. Úsala en vez de cancelar y reservar, y solo después de que el usuario confirme la hora nueva.',
+      'Prepara el cambio de día u hora de una cita del usuario, en el mismo servicio, y le muestra un botón para confirmarlo. Úsala en vez de cancelar y reservar. No la cambia: solo queda hecho si el usuario pulsa el botón.',
     parameters: {
       type: 'object',
       properties: {
@@ -61,7 +67,8 @@ export const DEFINICIONES: DefinicionHerramienta[] = [
   },
   {
     name: 'cancelar_cita',
-    description: 'Cancela una cita del usuario. Úsala solo después de que el usuario lo confirme.',
+    description:
+      'Prepara la cancelación de una cita del usuario y le muestra un botón para confirmarla. No la cancela: solo queda hecho si el usuario pulsa el botón.',
     parameters: { type: 'object', properties: { cita_id: { type: 'integer' } }, required: ['cita_id'] },
   },
   {
@@ -76,11 +83,7 @@ export interface ContextoHerramientas {
   chatId: number
   /** Motivo, si el modelo ha pedido pasar a una persona. */
   traspaso: string | null
-  /** Reservas y cancelaciones ya hechas: si la IA falla después, se le dicen igualmente al paciente. */
-  hechas: string[]
-  /** La última cita reservada en este turno, para mostrarla como tarjeta. */
-  reservada?: Cita | null
-  /** Lo último que la IA consultó en la agenda: el motor lo ofrece como botones junto a la respuesta. */
+  /** Lo último que la IA consultó o propuso: el motor lo ofrece como botones junto a la respuesta. */
   consulta?: Consulta | null
 }
 
@@ -103,7 +106,34 @@ function leer<T>(esquema: z.ZodType<T>, args: Record<string, unknown>): T {
   return r.data
 }
 
-type ApiHerramientas = Pick<Api, 'servicios' | 'diasLibres' | 'huecos' | 'citas' | 'reservar' | 'cambiar' | 'cancelar'>
+type ApiHerramientas = Pick<Api, 'servicios' | 'diasLibres' | 'huecos' | 'citas'>
+
+/** Lo que recibe el modelo cuando propone una operación: aún no está hecha. */
+function propuesta(resumen: string) {
+  return {
+    pendiente_de_confirmar: true,
+    resumen,
+    aviso: 'Aún no está hecho. El usuario tiene que pulsar el botón de confirmar que se le muestra debajo de tu respuesta.',
+  }
+}
+
+/** Comprueba que la hora sigue libre ese día para ese servicio y devuelve la fecha (de la API) y la hora codificadas. */
+async function huecoLibre(api: ApiHerramientas, servicioId: number, fecha: string, hora: string, sinCita?: number): Promise<{ datos: Datos; dia: string }> {
+  const r = await api.huecos(servicioId, fecha, sinCita)
+  const d = r.dia.fecha.replaceAll('-', '')
+  // Las horas de la lista ya vienen en HH:MM: si está en ella, la hora es válida.
+  if (!r.horas.includes(hora) || !/^\d{8}$/.test(d)) {
+    throw new ErrorApi(422, 'Esa hora no está libre. Consulta las horas libres y propón otra.')
+  }
+  return { datos: { d, h: hora.replace(':', '') }, dia: fechaLegible(d) }
+}
+
+/** Una cita pendiente del propio paciente (el chatId lo pone el motor). */
+async function citaPropia(api: ApiHerramientas, chatId: number, citaId: number): Promise<Cita> {
+  const cita = (await api.citas(chatId)).find((c) => c.id === citaId)
+  if (!cita) throw new ErrorApi(422, 'No encuentro esa cita entre tus citas pendientes.')
+  return cita
+}
 
 /** Ejecuta una herramienta y devuelve un resultado serializable. Nunca lanza: los errores vuelven al modelo. */
 export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, nombre: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -130,11 +160,11 @@ export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, 
       }
       case 'reservar_cita': {
         const a = leer(Argumentos.reservar_cita, args)
-        const cita = await api.reservar(ctx.chatId, a.servicio_id, a.fecha, a.hora)
-        ctx.hechas.push(`cita reservada (${cita.texto})`)
-        ctx.reservada = cita
-        ctx.consulta = null
-        return { reservada: true, cita_id: cita.id, cita: cita.texto }
+        const servicio = (await api.servicios()).find((s) => s.id === a.servicio_id)
+        if (!servicio) throw new ErrorApi(422, 'Ese servicio no existe.')
+        const { datos, dia } = await huecoLibre(api, a.servicio_id, a.fecha, a.hora)
+        ctx.consulta = { confirmar: 'reservar', datos: { s: a.servicio_id, ...datos } }
+        return propuesta(`${servicio.nombre}, ${dia} a las ${a.hora}`)
       }
       case 'mis_citas': {
         const citas = (await api.citas(ctx.chatId)).map((c) => ({ id: c.id, cita: c.texto }))
@@ -143,20 +173,16 @@ export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, 
       }
       case 'cambiar_cita': {
         const a = leer(Argumentos.cambiar_cita, args)
-        const cita = await api.cambiar(ctx.chatId, a.cita_id, a.fecha, a.hora)
-        ctx.hechas.push(`cita cambiada (${cita.texto})`)
-        ctx.consulta = null
-        // La tarjeta lleva el mismo id: el calendario actualiza la cita en vez de añadir otra.
-        ctx.reservada = cita
-        return { cambiada: true, cita: cita.texto }
+        const cita = await citaPropia(api, ctx.chatId, a.cita_id)
+        const { datos, dia } = await huecoLibre(api, cita.servicio_id, a.fecha, a.hora, cita.id)
+        ctx.consulta = { confirmar: 'cambiar', datos: { c: cita.id, ...datos } }
+        return propuesta(`${cita.texto} pasa al ${dia} a las ${a.hora}`)
       }
       case 'cancelar_cita': {
         const a = leer(Argumentos.cancelar_cita, args)
-        const cita = await api.cancelar(ctx.chatId, a.cita_id)
-        ctx.hechas.push(`cita cancelada (${cita.texto})`)
-        ctx.consulta = null
-        if (ctx.reservada?.id === a.cita_id) ctx.reservada = null
-        return { cancelada: true }
+        const cita = await citaPropia(api, ctx.chatId, a.cita_id)
+        ctx.consulta = { confirmar: 'cancelar', datos: { c: cita.id } }
+        return propuesta(`cancelar ${cita.texto}`)
       }
       case 'pasar_a_humano': {
         const a = leer(Argumentos.pasar_a_humano, args)

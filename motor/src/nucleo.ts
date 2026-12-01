@@ -47,7 +47,9 @@ Horario: de lunes a viernes, de 9:00 a 14:00 y de 16:00 a 19:00.
 Solo puedes ayudar con: informar de los servicios y el horario, consultar huecos libres, reservar, ver, cambiar y cancelar citas.
 Reglas:
 - Usa siempre las herramientas para consultar huecos y citas. No inventes horas, fechas ni datos.
-- Antes de reservar, cambiar o cancelar, resume la cita y pide confirmación. Solo llama a la herramienta tras un sí claro.
+- Reservar, cambiar y cancelar las confirma el usuario pulsando un botón: tú no puedes hacerlo por él. Cuando tengas
+  claros los datos, llama a la herramienta y dile en una frase qué se va a hacer y que pulse el botón para confirmarlo.
+  No digas que ya está hecho. Si escribe «sí» en vez de pulsarlo, recuérdale que pulse el botón.
 - Para cambiar una cita de día u hora usa cambiar_cita, no la canceles para reservar otra.
 - Nunca des consejos médicos, diagnósticos ni recomendaciones de medicamentos. Ofrece cita o pasar con una persona.
 - Si el usuario pide una persona, está molesto o pregunta algo fuera de las citas, usa pasar_a_humano.
@@ -181,7 +183,7 @@ export class Nucleo {
       { role: 'system', content: instrucciones(this.reloj(), this.ajustes.zonaHoraria) },
       ...historial.map((m) => ({ role: m.autor === 'usuario' ? ('user' as const) : ('assistant' as const), content: m.texto })),
     ]
-    const ctx: ContextoHerramientas = { chatId, traspaso: null, hechas: [], consulta: null, reservada: null }
+    const ctx: ContextoHerramientas = { chatId, traspaso: null, consulta: null }
     const inicio = performance.now()
     let rondas = 0
     let reintentos = 0
@@ -217,8 +219,9 @@ export class Nucleo {
       console.error('Fallo del modelo de IA:', e)
       await this.api.evento('fallo_ia', chatId, { error, ms, rondas })
       this.alertar('fallo_ia', `⚠️ La IA ha fallado (${error}). El bot responde con el menú mientras tanto. Revisa los logs de Render y la clave de Groq.`)
-      // Lo ya reservado o cancelado sigue hecho: se le dice al paciente.
-      if (ctx.hechas.length) return this.responder(chatId, `Hecho: ${ctx.hechas.join('; ')}.`, this.flujos.menu(), false, ctx.reservada ?? undefined)
+      // Si la IA ya había propuesto reservar, cambiar o cancelar, el paciente no pierde el botón de confirmar.
+      const confirmacion = ctx.consulta && 'confirmar' in ctx.consulta ? await this.flujos.salidaDe(ctx.consulta, chatId) : null
+      if (confirmacion) return this.responder(chatId, confirmacion.texto, confirmacion.botones)
       return this.responder(chatId, this.textos.falloIa, this.flujos.menu())
     }
     await this.api.evento('respuesta_ia', chatId, { ms: Math.round(performance.now() - inicio), rondas, cortada: r.cortada, reintentos })
@@ -230,9 +233,13 @@ export class Nucleo {
       await this.traspasar(conv, ctx.traspaso)
       return this.responder(chatId, this.textos.traspaso, [], true)
     }
+    // Si ha propuesto reservar, cambiar o cancelar, la respuesta es la pregunta del flujo, escrita con los mismos datos
+    // que lleva el botón: lo que el paciente lee es lo que confirma, diga lo que diga el texto del modelo.
+    const confirmacion = ctx.consulta && 'confirmar' in ctx.consulta ? await this.flujos.salidaDe(ctx.consulta, chatId) : null
+    if (confirmacion) return this.responder(chatId, confirmacion.texto, confirmacion.botones)
     const texto = limpiarRespuesta(r.texto, r.cortada) || 'Perdona, no he podido completar la petición. ¿Lo intentamos con el menú?'
-    // Lo que la IA ha consultado se ofrece también como botones, que siguen por el flujo (con su paso de confirmar).
-    return this.responder(chatId, texto, await this.flujos.botonesDe(ctx.consulta ?? null, chatId), false, ctx.reservada ?? undefined)
+    // Lo que la IA ha consultado se ofrece también como botones, que siguen por el flujo.
+    return this.responder(chatId, texto, await this.flujos.botonesDe(ctx.consulta ?? null, chatId))
   }
 
   /** Avisa al operador de un problema del servicio, sin repetir el mismo aviso continuamente. En segundo plano. */

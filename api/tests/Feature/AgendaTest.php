@@ -139,12 +139,15 @@ it('la hora nueva respeta el límite de días y no cae en fin de semana', functi
         ->and(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-21', '09:00', ahora()))->toThrow(ErrorAgenda::class, 'ya no está disponible');
 });
 
-it('una cita que quedó fuera de la rejilla no tapa el hueco al que se cambia', function () {
+it('una cita que quedó fuera de la rejilla no tapa el hueco al que se cambia', function () use ($horas) {
     // Como si se hubiera reservado antes de cambiar el horario: 9:10-9:30, que pisa los huecos de 9:00 y de 9:20.
     $cita = Cita::create([
         'chat_id' => 1, 'nombre' => 'Ana', 'servicio_id' => MEDICINA,
         'inicio' => Fechas::utc(hora(9, 10)), 'fin' => Fechas::utc(hora(9, 30)), 'estado' => 'confirmada', 'creada' => now(),
     ]);
+    // Las horas libres que ve la IA al proponer el cambio coinciden con lo que luego acepta el cambio.
+    expect($horas($this->agenda->huecosLibres(MEDICINA, hora(0), ahora())))->not->toContain('09:20')
+        ->and($horas($this->agenda->huecosLibres(MEDICINA, hora(0), ahora(), $cita->id)))->toContain('09:20');
     expect($this->agenda->cambiar(1, $cita->id, '2026-11-16', '09:20', ahora())->inicio->equalTo(hora(9, 20)))->toBeTrue();
 });
 
