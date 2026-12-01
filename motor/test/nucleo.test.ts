@@ -159,6 +159,79 @@ describe('agente de IA', () => {
     assert.equal(api.ultimoBot(7), '¿Qué hora prefieres?')
   })
 
+  describe('botones junto a la respuesta', () => {
+    const acciones = (r: Awaited<ReturnType<typeof escribir>>) => r.salida!.botones.flat().map((b) => b.accion)
+    const textos = (r: Awaited<ReturnType<typeof escribir>>) => r.salida!.botones.flat().map((b) => b.texto)
+
+    it('las horas consultadas llevan al paso de confirmar del flujo', async () => {
+      const modelo = new ModeloSimulado([llamada('consultar_huecos', { servicio_id: 2, fecha: '2026-11-16' }), texto('Tengo 09:00, 09:45 y 10:30.')])
+      const { nucleo, api } = crearNucleo(modelo)
+      const r = await escribir(nucleo, '¿Hay hueco de fisio el lunes?')
+      assert.deepEqual(acciones(r), ['confirmar:s2.d20261116.h0900', 'confirmar:s2.d20261116.h0945', 'confirmar:s2.d20261116.h1030', 'dias:s2.d20261116'])
+      // Pulsar una hora pide confirmación; no reserva directamente.
+      const c = await nucleo.procesar({ ...ANA, tipo: 'accion', accion: 'confirmar:s2.d20261116.h0945' })
+      assert.match(c.salida!.texto, /^¿Confirmo la cita de .+ a las 09:45\?$/)
+      assert.equal(api.citasGuardadas.length, 0)
+    })
+
+    it('los días consultados llevan a sus horas', async () => {
+      const modelo = new ModeloSimulado([llamada('proximos_dias_libres', { servicio_id: 2 }), texto('Hay hueco el lunes y el martes.')])
+      const r = await escribir(crearNucleo(modelo).nucleo, '¿Cuándo hay fisio?')
+      assert.deepEqual(acciones(r).slice(0, 2), ['horas:s2.d20261116', 'horas:s2.d20261117'])
+    })
+
+    it('las citas consultadas se pueden cancelar con su botón', async () => {
+      const api = new ApiFalsa()
+      await api.reservar(7, 1, '2026-11-16', '09:00')
+      const modelo = new ModeloSimulado([llamada('mis_citas'), texto('Tienes una cita el lunes a las 09:00.')])
+      const r = await escribir(crearNucleo(modelo, api).nucleo, '¿Qué citas tengo?')
+      assert.equal(acciones(r)[0], 'anular:c1')
+    })
+
+    it('sin consulta, o si después reserva, ofrece el menú en vez de botones viejos', async () => {
+      const sinConsulta = await escribir(crearNucleo(new ModeloSimulado([texto('¿En qué te ayudo?')])).nucleo, 'hola')
+      assert.deepEqual(textos(sinConsulta), ['Pedir cita', 'Mis citas', 'Hablar con una persona'])
+      const modelo = new ModeloSimulado([
+        llamada('consultar_huecos', { servicio_id: 2, fecha: '2026-11-16' }),
+        llamada('reservar_cita', { servicio_id: 2, fecha: '2026-11-16', hora: '09:45' }),
+        texto('Reservada.'),
+      ])
+      assert.deepEqual(textos(await escribir(crearNucleo(modelo).nucleo, 'La de las 9:45 del lunes')), textos(sinConsulta))
+    })
+
+    it('si la agenda falla al montar los botones, la respuesta de la IA sale con el menú', async () => {
+      const api = new ApiFalsa()
+      const huecos = api.huecos.bind(api)
+      let llamadas = 0
+      api.huecos = async (s, f) => {
+        if (++llamadas > 1) throw new Error('red caída')
+        return huecos(s, f)
+      }
+      const modelo = new ModeloSimulado([llamada('consultar_huecos', { servicio_id: 2, fecha: '2026-11-16' }), texto('Tengo 09:00 y 09:45.')])
+      const r = await escribir(crearNucleo(modelo, api).nucleo, '¿Hay hueco el lunes?')
+      assert.equal(r.salida!.texto, 'Tengo 09:00 y 09:45.')
+      assert.equal(api.ultimoBot(7), 'Tengo 09:00 y 09:45.')
+      assert.ok(textos(r).includes('Pedir cita'))
+    })
+
+    it('una consulta que falla no deja los botones de la anterior', async () => {
+      const modelo = new ModeloSimulado([
+        llamada('consultar_huecos', { servicio_id: 2, fecha: '2026-11-16' }),
+        llamada('proximos_dias_libres', { servicio_id: 99 }),
+        texto('Ese servicio no existe.'),
+      ])
+      const r = await escribir(crearNucleo(modelo).nucleo, 'huecos')
+      assert.ok(acciones(r).every((a) => !a.startsWith('confirmar')))
+    })
+
+    it('un servicio que no existe no da botones de horas', async () => {
+      const modelo = new ModeloSimulado([llamada('consultar_huecos', { servicio_id: 99, fecha: '2026-11-16' }), texto('No conozco ese servicio.')])
+      const r = await escribir(crearNucleo(modelo).nucleo, 'huecos del servicio 99')
+      assert.ok(acciones(r).every((a) => !a.startsWith('confirmar')))
+      assert.ok(textos(r).includes('Pedir cita'))
+    })
+  })
+
   it('las instrucciones llevan la fecha de hoy en Madrid', () => {
     assert.match(instrucciones(new Date('2026-11-16T07:00:00Z'), 'Europe/Madrid'), /lunes, 16 de noviembre de 2026 y son las 08:00/)
   })

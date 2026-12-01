@@ -176,7 +176,7 @@ export class Nucleo {
       { role: 'system', content: instrucciones(this.reloj(), this.ajustes.zonaHoraria) },
       ...historial.map((m) => ({ role: m.autor === 'usuario' ? ('user' as const) : ('assistant' as const), content: m.texto })),
     ]
-    const ctx: ContextoHerramientas = { chatId, traspaso: null, hechas: [] }
+    const ctx: ContextoHerramientas = { chatId, traspaso: null, hechas: [], consulta: null }
     const inicio = performance.now()
     let rondas = 0
     let reintentos = 0
@@ -226,7 +226,8 @@ export class Nucleo {
       return this.responder(chatId, this.textos.traspaso, [], true)
     }
     const texto = limpiarRespuesta(r.texto, r.cortada) || 'Perdona, no he podido completar la petición. ¿Lo intentamos con el menú?'
-    return this.responder(chatId, texto)
+    // Lo que la IA ha consultado se ofrece también como botones, que siguen por el flujo (con su paso de confirmar).
+    return this.responder(chatId, texto, await this.flujos.botonesDe(ctx.consulta ?? null, chatId))
   }
 
   /** Avisa al operador de un problema del servicio, sin repetir el mismo aviso continuamente. En segundo plano. */

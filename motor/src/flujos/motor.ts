@@ -14,6 +14,12 @@ export interface Datos {
   c?: number // cita
 }
 
+/** Una lista de la agenda que se ha consultado («opciones.de» del flujo) y los datos ya elegidos para llegar a ella. */
+export interface Consulta {
+  de: NonNullable<Paso['opciones']>['de']
+  datos: Datos
+}
+
 const PARTE = /^(?:s\d{1,6}|d\d{8}|h\d{4}|c\d{1,10})$/
 
 /** «dias:s2.d20261117» → { paso: 'dias', datos: { s: 2, d: '20261117' } }. */
@@ -98,6 +104,24 @@ export class MotorFlujos {
    */
   etiqueta(accion: string): string | undefined {
     return this.flujo.pasos[this.flujo.inicio]!.botones?.find((b) => codificar(b.ir) === accion)?.texto
+  }
+
+  /**
+   * Los botones del paso que muestra esa lista de la agenda (el que tiene esas «opciones.de»), para acompañar una
+   * respuesta de la IA. Sin consulta, o si el flujo no tiene ese paso, el menú.
+   */
+  async botonesDe(consulta: Consulta | null, chatId: number): Promise<Boton[][]> {
+    const paso = consulta && Object.values(this.flujo.pasos).find((p) => p.opciones?.de === consulta.de && !p.hacer)
+    if (!consulta || !paso) return this.menu()
+    try {
+      // Un paso sin «hacer» no pasa nunca a una persona.
+      const salida = await this.mostrar(paso, consulta.datos, { chatId, pedirHumano: async () => this.flujo.textos.botonNoValido })
+      return salida.botones.length ? salida.botones : this.menu()
+    } catch (e) {
+      // Los botones son un extra: si la agenda falla al repetir la consulta, la respuesta de la IA sale igual.
+      if (!(e instanceof ErrorApi)) console.warn('No se pudieron montar los botones de la consulta:', e)
+      return this.menu()
+    }
   }
 
   private noValido(): Salida {

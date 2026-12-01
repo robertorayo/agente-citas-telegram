@@ -280,7 +280,8 @@
     if (m.tipo === 'mensajes') {
       error.textContent = '';
       pintar(m.mensajes);
-      if (m.botones && m.botones.length) pintarBotones(m.botones);
+      // Cada respuesta trae sus botones; si no trae ninguno (habla una persona), se quitan los anteriores.
+      if (Array.isArray(m.botones)) pintarBotones(m.botones);
     } else if (m.tipo === 'error') {
       // La sesión ya no existe en el servidor: se olvida, y al reconectar se pide otra.
       if (m.sesion) { guardarToken(''); ultimoId = 0; }

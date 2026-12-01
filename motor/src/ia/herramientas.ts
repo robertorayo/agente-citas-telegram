@@ -4,6 +4,7 @@
 // nunca el modelo: así un mensaje manipulado no puede consultar ni cancelar citas de otra persona.
 import { z } from 'zod'
 import { type Api, ErrorApi } from '../api.js'
+import type { Consulta } from '../flujos/motor.js'
 import type { DefinicionHerramienta } from './modelo.js'
 
 export const DEFINICIONES: DefinicionHerramienta[] = [
@@ -63,6 +64,8 @@ export interface ContextoHerramientas {
   traspaso: string | null
   /** Reservas y cancelaciones ya hechas: si la IA falla después, se le dicen igualmente al paciente. */
   hechas: string[]
+  /** Lo último que la IA consultó en la agenda: el motor lo ofrece como botones junto a la respuesta. */
+  consulta?: Consulta | null
 }
 
 const id = z.coerce.number().int().positive()
@@ -89,29 +92,42 @@ type ApiHerramientas = Pick<Api, 'servicios' | 'diasLibres' | 'huecos' | 'citas'
 export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, nombre: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
   try {
     switch (nombre) {
-      case 'listar_servicios':
-        return { servicios: await api.servicios() }
+      case 'listar_servicios': {
+        const servicios = await api.servicios()
+        ctx.consulta = { de: 'servicios', datos: {} }
+        return { servicios }
+      }
       case 'proximos_dias_libres': {
         const a = leer(Argumentos.proximos_dias_libres, args)
-        return { dias: await api.diasLibres(a.servicio_id) }
+        const dias = await api.diasLibres(a.servicio_id)
+        ctx.consulta = { de: 'dias_libres', datos: { s: a.servicio_id } }
+        return { dias }
       }
       case 'consultar_huecos': {
         const a = leer(Argumentos.consultar_huecos, args)
         const r = await api.huecos(a.servicio_id, a.fecha)
+        // La fecha se toma de la respuesta de la API, no de lo que escribió el modelo.
+        const d = r.dia.fecha.replaceAll('-', '')
+        ctx.consulta = /^\d{8}$/.test(d) ? { de: 'huecos', datos: { s: a.servicio_id, d } } : null
         return { fecha: r.dia.texto, horas: r.horas }
       }
       case 'reservar_cita': {
         const a = leer(Argumentos.reservar_cita, args)
         const cita = await api.reservar(ctx.chatId, a.servicio_id, a.fecha, a.hora)
         ctx.hechas.push(`cita reservada (${cita.texto})`)
+        ctx.consulta = null
         return { reservada: true, cita_id: cita.id, cita: cita.texto }
       }
-      case 'mis_citas':
-        return { citas: (await api.citas(ctx.chatId)).map((c) => ({ id: c.id, cita: c.texto })) }
+      case 'mis_citas': {
+        const citas = (await api.citas(ctx.chatId)).map((c) => ({ id: c.id, cita: c.texto }))
+        ctx.consulta = { de: 'mis_citas', datos: {} }
+        return { citas }
+      }
       case 'cancelar_cita': {
         const a = leer(Argumentos.cancelar_cita, args)
         const cita = await api.cancelar(ctx.chatId, a.cita_id)
         ctx.hechas.push(`cita cancelada (${cita.texto})`)
+        ctx.consulta = null
         return { cancelada: true }
       }
       case 'pasar_a_humano': {
@@ -123,6 +139,8 @@ export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, 
         return { error: `La herramienta ${nombre} no existe.` }
     }
   } catch (e) {
+    // Lo consultado antes ya no es lo último que ha visto el modelo: sin botones de esa consulta.
+    ctx.consulta = null
     if (e instanceof ErrorApi && e.estado < 500) return { error: e.message }
     if (e instanceof ArgumentosNoValidos) return { error: 'Datos no válidos para esta herramienta.' }
     throw e
