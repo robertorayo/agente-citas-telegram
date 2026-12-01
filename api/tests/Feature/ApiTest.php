@@ -69,12 +69,24 @@ describe('API interna', function () {
         $this->getJson('/api/interna/servicios/2/dias-libres?cuantos=2', MOTOR)
             ->assertExactJson([['fecha' => '2026-11-16', 'texto' => 'lunes 16 de noviembre'], ['fecha' => '2026-11-17', 'texto' => 'martes 17 de noviembre']]);
         $this->getJson('/api/interna/servicios/2/huecos?fecha=2026-11-16', MOTOR)->assertJsonPath('horas.0', '09:00');
+        $this->getJson('/api/interna/servicios/2/huecos?fecha=2026-11-16&sin_cita=abc', MOTOR)->assertStatus(422);
 
         $cita = $this->postJson('/api/interna/conversaciones/7/citas', ['servicio_id' => 2, 'fecha' => '2026-11-16', 'hora' => '09:00'], MOTOR)
-            ->assertCreated()->assertJsonPath('texto', 'Fisioterapia, lunes 16 de noviembre a las 09:00')->json();
+            ->assertCreated()->assertJsonPath('texto', 'Fisioterapia, lunes 16 de noviembre a las 09:00')
+            ->assertJsonPath('inicio', '2026-11-16T08:00:00Z')->assertJsonPath('fin', '2026-11-16T08:45:00Z')
+            ->assertJsonPath('servicio_id', 2)->json();
         $this->postJson('/api/interna/conversaciones/7/citas', ['servicio_id' => 2, 'fecha' => '2026-11-16', 'hora' => '09:00'], MOTOR)
             ->assertStatus(422)->assertJsonPath('error', 'Esa hora ya no está disponible. Elige otra, por favor.');
-        $this->getJson('/api/interna/conversaciones/7/citas', MOTOR)->assertJsonCount(1);
+        $this->getJson('/api/interna/conversaciones/7/citas', MOTOR)->assertJsonCount(1)->assertJsonPath('0.fin', '2026-11-16T08:45:00Z');
+
+        $this->patchJson("/api/interna/conversaciones/8/citas/{$cita['id']}", ['fecha' => '2026-11-16', 'hora' => '09:45'], MOTOR)
+            ->assertStatus(422)->assertJsonPath('error', 'No encuentro esa cita entre tus citas pendientes.');
+        $this->patchJson("/api/interna/conversaciones/7/citas/{$cita['id']}", ['fecha' => '2026-11-16'], MOTOR)->assertStatus(422);
+        $this->patchJson("/api/interna/conversaciones/7/citas/{$cita['id']}", ['fecha' => '16/11/2026', 'hora' => '09:45'], MOTOR)->assertStatus(422);
+        $this->patchJson("/api/interna/conversaciones/7/citas/{$cita['id']}", ['fecha' => '2026-11-16', 'hora' => '9:45 de la mañana'], MOTOR)->assertStatus(422);
+        $this->patchJson("/api/interna/conversaciones/7/citas/{$cita['id']}", ['fecha' => '2026-11-16', 'hora' => '09:45'])->assertUnauthorized();
+        $this->patchJson("/api/interna/conversaciones/7/citas/{$cita['id']}", ['fecha' => '2026-11-16', 'hora' => '09:45'], MOTOR)
+            ->assertOk()->assertJsonPath('id', $cita['id'])->assertJsonPath('inicio', '2026-11-16T08:45:00Z')->assertJsonPath('fin', '2026-11-16T09:30:00Z');
 
         $this->deleteJson("/api/interna/conversaciones/8/citas/{$cita['id']}", [], MOTOR)->assertStatus(422);
         $this->deleteJson("/api/interna/conversaciones/7/citas/{$cita['id']}", [], MOTOR)->assertOk();

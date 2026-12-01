@@ -72,13 +72,17 @@ final class Agenda
         return Servicio::find($id) ?? throw new ErrorAgenda('Ese servicio no existe.');
     }
 
-    /** @return list<CarbonImmutable> */
-    public function huecosLibres(int $servicioId, CarbonImmutable $dia, CarbonImmutable $ahora): array
+    /**
+     * @param  int|null  $sinCita  cita que no ocupa su tramo: la que se está cambiando de hora
+     * @return list<CarbonImmutable>
+     */
+    public function huecosLibres(int $servicioId, CarbonImmutable $dia, CarbonImmutable $ahora, ?int $sinCita = null): array
     {
         $servicio = $this->servicio($servicioId);
         $desde = Fechas::local($dia)->startOfDay();
         $ocupados = Cita::where('servicio_id', $servicioId)
             ->where('estado', Cita::CONFIRMADA)
+            ->when($sinCita !== null, fn ($q) => $q->whereKeyNot($sinCita))
             ->where('inicio', '<', Fechas::utc($desde->addDay()))
             ->where('fin', '>', Fechas::utc($desde))
             ->get()
@@ -118,14 +122,21 @@ final class Agenda
             ->get();
     }
 
-    /** Reserva una cita si el hueco sigue libre y el paciente no supera los límites. */
-    public function reservar(int $chatId, string $nombre, int $servicioId, string $fecha, string $hora, CarbonImmutable $ahora): Cita
+    /** «2026-11-16» y «09:00» en hora de la clínica. */
+    private static function inicio(string $fecha, string $hora): CarbonImmutable
     {
         $dia = Fechas::dia($fecha);
         if ($dia === null || ! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora)) {
             throw new ErrorAgenda('La fecha o la hora no son válidas.');
         }
-        $inicio = $dia->setTimeFromTimeString($hora);
+
+        return $dia->setTimeFromTimeString($hora);
+    }
+
+    /** Reserva una cita si el hueco sigue libre y el paciente no supera los límites. */
+    public function reservar(int $chatId, string $nombre, int $servicioId, string $fecha, string $hora, CarbonImmutable $ahora): Cita
+    {
+        $inicio = self::inicio($fecha, $hora);
 
         try {
             return DB::transaction(function () use ($chatId, $nombre, $servicioId, $inicio, $ahora) {
@@ -178,6 +189,54 @@ final class Agenda
         if (DB::getDriverName() === 'pgsql') {
             // Clave con prefijo propio para no coincidir con bloqueos consultivos de otras herramientas de la base.
             DB::select("select pg_advisory_xact_lock(hashtextextended('reserva:' || ?, 0))", [(string) $chatId]);
+        }
+    }
+
+    /**
+     * Cambia de día u hora una cita futura del propio paciente, en el mismo servicio. Todo en una transacción: si la
+     * hora nueva no está libre, la cita se queda como estaba; el paciente nunca se queda sin ninguna de las dos.
+     */
+    public function cambiar(int $chatId, int $citaId, string $fecha, string $hora, CarbonImmutable $ahora): Cita
+    {
+        $inicio = self::inicio($fecha, $hora);
+
+        try {
+            return DB::transaction(function () use ($chatId, $citaId, $inicio, $ahora) {
+                // Mismo orden de bloqueo que reservar (paciente y luego servicio), con la cita entre medias.
+                $this->bloquearPaciente($chatId);
+                $cita = Cita::lockForUpdate()->find($citaId);
+                // Se responde igual si no existe o es de otra persona, para no revelar citas ajenas.
+                if ($cita === null || $cita->chat_id !== $chatId || $cita->estado !== Cita::CONFIRMADA) {
+                    throw new ErrorAgenda('No encuentro esa cita entre tus citas pendientes.');
+                }
+                if ($cita->inicio->lessThanOrEqualTo($ahora)) {
+                    throw new ErrorAgenda('Esa cita ya ha pasado.');
+                }
+                if ($cita->inicio->equalTo($inicio)) {
+                    throw new ErrorAgenda('Tu cita ya es a esa hora.');
+                }
+                $servicio = Servicio::lockForUpdate()->find($cita->servicio_id) ?? throw new ErrorAgenda('Ese servicio no existe.');
+                // La propia cita no cuenta como ocupada: si se cambiaron el horario o la duración del servicio después
+                // de reservarla, puede haber quedado fuera de la rejilla actual y tapar el hueco de al lado.
+                $libre = collect($this->huecosLibres($servicio->id, $inicio, $ahora, $cita->id))->contains(fn ($h) => $h->equalTo($inicio));
+                if (! $libre) {
+                    throw new ErrorAgenda('Esa hora ya no está disponible. Elige otra, por favor.');
+                }
+                $fin = $inicio->addMinutes($servicio->duracion_min);
+                $otras = $this->citasFuturas($chatId, $ahora)->reject(fn (Cita $c) => $c->id === $cita->id);
+                if ($otras->contains(fn (Cita $c) => $inicio->lessThan($c->fin) && $c->inicio->lessThan($fin))) {
+                    throw new ErrorAgenda('Ya tienes otra cita a esa hora.');
+                }
+                $antes = $cita->inicio;
+                $cita->update(['inicio' => Fechas::utc($inicio), 'fin' => Fechas::utc($fin)]);
+                Evento::registrar('cita_cambiada', $chatId, [
+                    'cita_id' => $cita->id, 'antes' => Fechas::local($antes)->toIso8601String(), 'inicio' => $inicio->toIso8601String(),
+                ]);
+
+                return $cita->load('servicio');
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw new ErrorAgenda('Esa hora ya no está disponible. Elige otra, por favor.');
         }
     }
 

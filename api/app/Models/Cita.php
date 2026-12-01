@@ -47,8 +47,10 @@ class Cita extends Model
             'id' => $this->id,
             'chat_id' => $this->chat_id,
             'nombre' => $this->nombre,
+            'servicio_id' => $this->servicio_id,
             'servicio' => $this->servicio->nombre,
             'inicio' => $this->inicio->toIso8601ZuluString(),
+            'fin' => $this->fin->toIso8601ZuluString(),
             'texto' => $this->describir(),
         ];
     }

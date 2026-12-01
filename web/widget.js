@@ -19,87 +19,123 @@
     try { localStorage.setItem(CLAVE, t); } catch (e) { /* sin almacenamiento: dura lo que la pestaña */ }
   }
 
-  var ALBA = 'linear-gradient(120deg,#ff6b5b,#ff3d8b 45%,#7c4dff)';
+  // Paleta de la web (DISENO.md): marrón de antes de abrir, papel cálido, un solo acento terracota.
+  var NOCHE = '#1d1915';
+  var PAPEL = '#f8f3ea';
+  var TARJETA = '#fffdf9';
+  var TEXTO = '#1f1b16';
+  var TEXTO_2 = '#5e554a';
+  var TEXTO_3 = '#6f665a';
+  var LINEA = 'rgba(31,27,22,.09)';
+  var ACENTO = '#c4432b';
+  var SOL = '#f6b66c';
+  var CURVA = 'cubic-bezier(.22,1,.36,1)';
   var FUENTE = '"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif';
+  var SERIF = 'Georgia,"Times New Roman",serif';
+  var MONO = '"Cascadia Mono",Consolas,ui-monospace,monospace';
   var estilos = document.createElement('style');
   estilos.textContent = [
     // Botón flotante
-    '.ca-boton{position:fixed;right:22px;bottom:22px;z-index:9999;display:flex;align-items:center;gap:10px;',
-    'border:0;border-radius:999px;background:' + ALBA + ';background-size:180% 100%;color:#fff;padding:13px 20px 13px 14px;',
-    'font:700 15px ' + FUENTE + ';box-shadow:0 16px 36px -10px rgba(255,61,139,.65);cursor:pointer;',
-    'transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s}',
-    '.ca-boton:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 22px 44px -12px rgba(255,61,139,.75)}',
-    '.ca-boton:focus-visible{outline:3px solid #7c4dff;outline-offset:3px}',
-    '.ca-boton svg{width:22px;height:22px;flex:none}',
-    '.ca-boton .ca-ico{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2)}',
-    '.ca-boton .ca-ico::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.7);opacity:0}',
+    '.ca-boton{position:fixed;right:24px;bottom:24px;z-index:9999;display:flex;align-items:center;gap:8px;',
+    'border:0;border-radius:999px;background:' + ACENTO + ';color:#fff;padding:12px 20px 12px 12px;',
+    'font:500 15px ' + FUENTE + ';box-shadow:0 8px 24px rgba(31,27,22,.25);cursor:pointer;',
+    'transition:background-color .15s ' + CURVA + '}',
+    '.ca-boton:hover{background:#a8361f}',
+    '.ca-boton:active{transform:scale(.98)}',
+    '.ca-boton:focus-visible{outline:2px solid ' + TEXTO + ';outline-offset:3px}',
+    '.ca-boton svg{width:20px;height:20px;flex:none}',
+    '.ca-boton .ca-ico{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.16)}',
     '.ca-boton[aria-expanded="true"] .ca-texto{display:none}',
-    '.ca-boton[aria-expanded="true"]{padding:13px 14px}',
+    '.ca-boton[aria-expanded="true"]{padding:12px}',
     // Caja
-    '.ca-caja{position:fixed;right:22px;bottom:92px;z-index:9999;width:min(380px,calc(100vw - 32px));',
-    'height:min(580px,calc(100vh - 130px));display:none;margin:0;padding:0;flex-direction:column;overflow:hidden;border-radius:26px;',
-    'background:#fff;box-shadow:0 30px 80px -20px rgba(26,20,51,.45),0 0 0 1px rgba(26,20,51,.06);',
-    'font:14px/1.45 ' + FUENTE + ';color:#1a1433;transform-origin:bottom right}',
+    '.ca-caja{position:fixed;right:24px;bottom:92px;z-index:9999;width:min(380px,calc(100vw - 32px));',
+    'height:min(580px,calc(100vh - 128px));display:none;margin:0;padding:0;flex-direction:column;overflow:hidden;border-radius:20px;',
+    'background:' + TARJETA + ';box-shadow:0 24px 60px rgba(31,27,22,.28),0 0 0 1px ' + LINEA + ';',
+    'font:14px/1.45 ' + FUENTE + ';color:' + TEXTO + ';transform-origin:bottom right}',
     '.ca-caja.ca-abierta{display:flex}',
-    '.ca-cab{position:relative;overflow:hidden;background:' + ALBA + ';color:#fff;padding:18px 16px 18px 18px;display:flex;gap:12px;align-items:center}',
-    '.ca-cab::before{content:"";position:absolute;width:180px;height:180px;right:-60px;top:-90px;border-radius:50%;background:rgba(255,255,255,.14)}',
-    '.ca-avatar{position:relative;flex:none;width:40px;height:40px;border-radius:14px;background:#fff;display:grid;place-items:center}',
-    '.ca-avatar img{width:32px;height:32px}',
-    '.ca-avatar::after{content:"";position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:#10c98f;border:2px solid #ff3d8b}',
+    '.ca-cab{background:' + NOCHE + ';color:#f3ede4;padding:16px;display:flex;gap:12px;align-items:center}',
+    '.ca-avatar{position:relative;flex:none;width:40px;height:40px;border-radius:12px;background:' + TARJETA + ';display:grid;place-items:center}',
+    '.ca-avatar img{width:28px;height:28px}',
+    '.ca-avatar::after{content:"";position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#16a34a;border:2px solid ' + NOCHE + '}',
     '.ca-titulo{flex:1;min-width:0}',
-    '.ca-cab b{display:block;font-size:15.5px}.ca-cab small{opacity:.9;font-size:12.5px}',
-    '.ca-cerrar{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;background:rgba(255,255,255,.18);',
-    'border:0;border-radius:12px;color:#fff;cursor:pointer;transition:background .2s,transform .3s}',
-    '.ca-cerrar:hover{background:rgba(255,255,255,.3);transform:rotate(90deg)}',
+    '.ca-cab b{display:block;font-size:15px;font-weight:500}.ca-cab small{color:#c9c0b3;font-size:13px}',
+    '.ca-cerrar{flex:none;display:grid;place-items:center;width:32px;height:32px;background:transparent;',
+    'border:1px solid rgba(243,237,228,.18);border-radius:8px;color:#f3ede4;cursor:pointer;transition:border-color .15s ' + CURVA + '}',
+    '.ca-cerrar:hover{border-color:rgba(243,237,228,.5)}',
+    '.ca-cerrar:focus-visible{outline:2px solid ' + SOL + ';outline-offset:2px}',
     '.ca-cerrar svg{width:16px;height:16px}',
     // Mensajes
-    '.ca-lista{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:8px;',
-    'background:radial-gradient(circle at 0 0,#fff4f1,transparent 45%),radial-gradient(circle at 100% 100%,#f1ecff,transparent 50%),#fbf9ff}',
-    '.ca-msj{max-width:84%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word}',
-    '.ca-usuario{align-self:flex-end;background:' + ALBA + ';color:#fff;border-bottom-right-radius:6px;box-shadow:0 8px 18px -10px rgba(255,61,139,.7)}',
-    '.ca-bot{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 1px 0 rgba(26,20,51,.06),0 6px 16px -10px rgba(26,20,51,.25)}',
-    '.ca-operador{align-self:flex-start;background:linear-gradient(120deg,#fff6e0,#ffeef4);border-bottom-left-radius:6px;',
-    'box-shadow:0 0 0 1px rgba(255,176,32,.35)}',
-    '.ca-autor{display:block;font-size:11px;font-weight:700;color:#d9480f;margin-bottom:2px;letter-spacing:.02em}',
-    '.ca-escribiendo{align-self:flex-start;display:flex;gap:4px;padding:13px 14px;border-radius:18px;background:#fff;',
-    'box-shadow:0 6px 16px -10px rgba(26,20,51,.25)}',
-    '.ca-escribiendo i{width:7px;height:7px;border-radius:50%;background:#7c4dff;opacity:.5}',
+    '.ca-lista{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:' + PAPEL + '}',
+    '.ca-msj{max-width:84%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}',
+    '.ca-usuario{align-self:flex-end;background:' + TEXTO + ';color:' + TARJETA + ';border-bottom-right-radius:4px}',
+    '.ca-bot{align-self:flex-start;background:' + TARJETA + ';border:1px solid ' + LINEA + ';border-bottom-left-radius:4px}',
+    '.ca-operador{align-self:flex-start;background:#fbeee9;border:1px solid rgba(196,67,43,.2);border-bottom-left-radius:4px}',
+    // Más oscuro que el acento: sobre el fondo rosado del mensaje del equipo, el acento no llega a 4,5:1.
+    '.ca-autor{display:block;font-size:12px;font-weight:500;color:#a8361f;margin-bottom:2px}',
+    '.ca-escribiendo{align-self:flex-start;display:flex;gap:4px;padding:12px 14px;border-radius:14px;background:' + TARJETA + ';border:1px solid ' + LINEA + '}',
+    '.ca-escribiendo i{width:6px;height:6px;border-radius:50%;background:' + TEXTO_3 + ';opacity:.5}',
+    // Tarjeta de cita confirmada: bloque de fecha, corte punteado y datos, con el botón del calendario debajo.
+    // flex:none: con overflow:hidden, la lista (flex en columna) la encogería hasta cero al llenarse.
+    '.ca-tarjeta{flex:none;align-self:flex-start;width:92%;margin:0;background:' + TARJETA + ';border:1px solid ' + LINEA + ';border-radius:16px;overflow:hidden;',
+    'box-shadow:0 8px 24px rgba(31,27,22,.06)}',
+    '.ca-tarjeta::before{content:"";display:block;height:4px;background:' + ACENTO + '}',
+    '.ca-tarjeta-cuerpo{display:grid;grid-template-columns:76px 1fr}',
+    '.ca-tarjeta-fecha{display:grid;place-content:center;text-align:center;padding:12px 4px;border-right:1px dashed rgba(31,27,22,.18)}',
+    '.ca-tarjeta-fecha small{font-size:12px;color:' + ACENTO + '}',
+    '.ca-tarjeta-fecha strong{font:400 30px/1 ' + SERIF + '}',
+    '.ca-tarjeta-fecha span{font-size:12px;color:' + TEXTO_3 + '}',
+    '.ca-tarjeta-datos{padding:12px 16px;min-width:0}',
+    '.ca-tarjeta-estado{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#166534;background:#e8f5ec;border-radius:6px;padding:2px 8px}',
+    '.ca-tarjeta-estado svg{width:12px;height:12px}',
+    '.ca-tarjeta-datos b{display:block;margin:8px 0 2px;font:400 18px/1.2 ' + SERIF + '}',
+    '.ca-tarjeta-datos p{margin:0;color:' + TEXTO_2 + ';font-size:13px}',
+    '.ca-tarjeta-datos p:first-of-type{font-family:' + MONO + '}',
+    '.ca-calendario{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 24px);margin:0 12px 12px;',
+    'border:1px solid ' + LINEA + ';border-radius:10px;padding:8px;background:' + PAPEL + ';color:' + TEXTO + ';font:500 14px ' + FUENTE + ';cursor:pointer;',
+    'transition:border-color .15s ' + CURVA + '}',
+    '.ca-calendario:hover{border-color:rgba(31,27,22,.3)}',
+    '.ca-calendario:active{transform:scale(.98)}',
+    '.ca-calendario:focus-visible{outline:2px solid ' + ACENTO + ';outline-offset:2px}',
+    '.ca-calendario svg{width:16px;height:16px;color:' + TEXTO_3 + '}',
     '.ca-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
     // Atajos y formulario
-    '.ca-atajos{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0;background:#fff}',
-    '.ca-atajo{border:1px solid #ecdfff;background:#faf7ff;color:#5b2fd6;border-radius:999px;padding:5px 11px;',
-    'font:600 12.5px ' + FUENTE + ';cursor:pointer;transition:background .2s,color .2s,transform .25s,border-color .2s}',
-    '.ca-atajo:hover{background:' + ALBA + ';color:#fff;border-color:transparent;transform:translateY(-2px)}',
+    '.ca-atajos{display:flex;flex-wrap:wrap;gap:8px;padding:12px 12px 0;background:' + TARJETA + ';border-top:1px solid ' + LINEA + '}',
+    '.ca-atajo{border:1px solid rgba(196,67,43,.35);background:' + TARJETA + ';color:' + ACENTO + ';border-radius:8px;padding:6px 12px;',
+    'font:500 13px ' + FUENTE + ';cursor:pointer;transition:background-color .15s ' + CURVA + ',color .15s ' + CURVA + '}',
+    '.ca-atajo:hover{background:' + ACENTO + ';color:#fff}',
+    '.ca-atajo:active{transform:scale(.98)}',
+    '.ca-atajo:focus-visible{outline:2px solid ' + ACENTO + ';outline-offset:2px}',
     '.ca-atajos:empty{display:none}',
     // Botón pulsado (se guarda como «[Fisioterapia (45 min)]») y mensaje propio aún sin confirmar.
-    '.ca-pulsado{font-size:12.5px;font-weight:600;padding:6px 12px;opacity:.85}',
+    '.ca-pulsado{font-size:13px;padding:6px 12px;opacity:.85}',
     '.ca-temporal{opacity:.6}',
-    '.ca-form{display:flex;gap:8px;padding:10px 12px 14px;background:#fff}',
-    '.ca-form input{flex:1;min-width:0;border:1.5px solid #ece8f6;background:#fbf9ff;border-radius:14px;padding:10px 13px;',
-    'font:14px ' + FUENTE + ';color:#1a1433;transition:border-color .2s,box-shadow .2s}',
-    '.ca-form input:focus{outline:0;border-color:#a78bfa;box-shadow:0 0 0 4px rgba(124,77,255,.14);background:#fff}',
-    '.ca-form button{flex:none;display:grid;place-items:center;width:44px;border:0;border-radius:14px;background:' + ALBA + ';color:#fff;',
-    'cursor:pointer;box-shadow:0 8px 18px -8px rgba(255,61,139,.7);transition:transform .25s,opacity .2s}',
-    '.ca-form button:hover:not(:disabled){transform:scale(1.07) rotate(-6deg)}',
-    '.ca-form button svg{width:19px;height:19px}',
-    '.ca-form button:disabled{opacity:.45;cursor:default;box-shadow:none}',
-    '.ca-error{color:#d61f4f;font-size:12px;padding:0 14px;margin:0;background:#fff}',
-    '.ca-error:not(:empty){padding-top:6px}',
-    // Animaciones
+    '.ca-form{display:flex;gap:8px;padding:12px;background:' + TARJETA + '}',
+    '.ca-form input{flex:1;min-width:0;border:1px solid rgba(31,27,22,.16);background:' + PAPEL + ';border-radius:10px;padding:10px 12px;',
+    'font:14px ' + FUENTE + ';color:' + TEXTO + ';transition:border-color .15s ' + CURVA + '}',
+    '.ca-form input::placeholder{color:' + TEXTO_3 + '}',
+    '.ca-form input:focus{outline:2px solid ' + ACENTO + ';outline-offset:-1px;border-color:transparent;background:' + TARJETA + '}',
+    '.ca-form button{flex:none;display:grid;place-items:center;width:44px;border:0;border-radius:10px;background:' + ACENTO + ';color:#fff;',
+    'cursor:pointer;transition:background-color .15s ' + CURVA + ',opacity .15s ' + CURVA + '}',
+    '.ca-form button:hover:not(:disabled){background:#a8361f}',
+    '.ca-form button:active:not(:disabled){transform:scale(.97)}',
+    '.ca-form button:focus-visible{outline:2px solid ' + TEXTO + ';outline-offset:2px}',
+    '.ca-form button svg{width:18px;height:18px}',
+    '.ca-form button:disabled{opacity:.45;cursor:default}',
+    '.ca-error{color:#b91c1c;font-size:12px;padding:0 16px;margin:0;background:' + TARJETA + '}',
+    '.ca-error:not(:empty){padding-top:8px}',
+    // Animaciones: entradas cortas y el aviso de «escribiendo», que sí indica algo vivo. Nada más se mueve solo.
     '@media (prefers-reduced-motion:no-preference){',
-    '.ca-boton{animation:ca-brillo 6s ease-in-out infinite alternate}',
-    '.ca-boton[aria-expanded="false"] .ca-ico::after{animation:ca-pulso 2.4s ease-out infinite}',
-    '.ca-caja.ca-abierta{animation:ca-entrar .42s cubic-bezier(.22,1,.36,1)}',
-    '.ca-msj,.ca-escribiendo{animation:ca-brotar .38s cubic-bezier(.22,1,.36,1) both}',
+    '.ca-caja.ca-abierta{animation:ca-entrar .3s ' + CURVA + '}',
+    '.ca-msj,.ca-escribiendo,.ca-tarjeta{animation:ca-brotar .3s ' + CURVA + ' both}',
+    '.ca-tarjeta-estado path{stroke-dasharray:24;stroke-dashoffset:24;animation:ca-trazo .45s .3s ease-out forwards}',
     '.ca-escribiendo i{animation:ca-saltar 1.1s ease-in-out infinite}',
     '.ca-escribiendo i:nth-child(2){animation-delay:.15s}.ca-escribiendo i:nth-child(3){animation-delay:.3s}}',
-    '@media (prefers-reduced-motion:reduce){.ca-boton:hover,.ca-cerrar:hover,.ca-atajo:hover,.ca-form button:hover:not(:disabled){transform:none}}',
-    '@keyframes ca-entrar{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:none}}',
-    '@keyframes ca-brotar{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}',
-    '@keyframes ca-saltar{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}',
-    '@keyframes ca-pulso{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.8);opacity:0}}',
-    '@keyframes ca-brillo{from{background-position:0% 50%}to{background-position:100% 50%}}',
-    '@media (max-width:480px){.ca-boton{right:14px;bottom:14px}.ca-caja{right:16px;bottom:82px;height:calc(100vh - 110px)}}'
+    '@media (prefers-reduced-motion:reduce){.ca-boton:active,.ca-atajo:active,.ca-calendario:active,.ca-form button:active:not(:disabled){transform:none}}',
+    '@keyframes ca-entrar{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+    '@keyframes ca-brotar{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+    '@keyframes ca-saltar{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}',
+    '@keyframes ca-trazo{to{stroke-dashoffset:0}}',
+    '@media (max-width:480px){.ca-boton{right:16px;bottom:16px}.ca-caja{right:16px;bottom:80px;height:calc(100vh - 108px)}}'
   ].join('');
   document.head.appendChild(estilos);
 
@@ -118,7 +154,7 @@
     s.setAttribute('fill', relleno ? 'currentColor' : 'none');
     if (!relleno) {
       s.setAttribute('stroke', 'currentColor');
-      s.setAttribute('stroke-width', '2.2');
+      s.setAttribute('stroke-width', '1.75');
       s.setAttribute('stroke-linecap', 'round');
       s.setAttribute('stroke-linejoin', 'round');
     }
@@ -131,8 +167,10 @@
   }
   var ICONO_CHAT = ['M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z'];
   var ICONO_CERRAR = ['M6 6l12 12M18 6 6 18'];
-  // Logo de la clínica (amanecer con cruz), el mismo que el favicon del panel.
-  var LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E %3Cdefs%3E %3ClinearGradient id=%22ca-sol%22 gradientUnits=%22userSpaceOnUse%22 x1=%220%22 y1=%2211%22 x2=%220%22 y2=%2237%22%3E %3Cstop offset=%220%22 stop-color=%22%23ffe08a%22/%3E %3Cstop offset=%22.3%22 stop-color=%22%23ffbf6e%22/%3E %3Cstop offset=%22.62%22 stop-color=%22%23ff8f78%22/%3E %3Cstop offset=%221%22 stop-color=%22%23ff4f8f%22/%3E %3C/linearGradient%3E %3CradialGradient id=%22ca-halo%22 gradientUnits=%22userSpaceOnUse%22 cx=%2224%22 cy=%2234%22 r=%2224%22%3E %3Cstop offset=%22.6%22 stop-color=%22%23ffb36b%22 stop-opacity=%22.45%22/%3E %3Cstop offset=%221%22 stop-color=%22%23ffb36b%22 stop-opacity=%220%22/%3E %3C/radialGradient%3E %3ClinearGradient id=%22ca-horizonte%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%220%22%3E %3Cstop offset=%220%22 stop-color=%22%23ff3d8b%22/%3E %3Cstop offset=%221%22 stop-color=%22%237c4dff%22/%3E %3C/linearGradient%3E %3CclipPath id=%22ca-cielo%22%3E%3Cpath d=%22M0 0H48V39Q24 31 0 39Z%22/%3E%3C/clipPath%3E %3C/defs%3E %3Cg clip-path=%22url%28%23ca-cielo%29%22%3E %3Ccircle cx=%2224%22 cy=%2235%22 r=%2224%22 fill=%22url%28%23ca-halo%29%22/%3E %3Ccircle cx=%2224%22 cy=%2235%22 r=%2221%22 fill=%22url%28%23ca-sol%29%22/%3E %3C/g%3E %3Cpath d=%22M1 40Q24 30.6 47 40Q24 35.2 1 40Z%22 fill=%22url%28%23ca-horizonte%29%22/%3E %3Cpath d=%22M22.1 18h3.8v5h5v3.8h-5v5h-3.8v-5h-5V23h5z%22 fill=%22%23ff3d8b%22 stroke=%22%23fff%22 stroke-width=%221.4%22 stroke-linejoin=%22round%22 paint-order=%22stroke%22/%3E%3C/svg%3E';
+  // Logo de la clínica: el sol saliendo por el horizonte, con la cruz.
+  var LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 28%22%3E%3Cpath d=%22M4 20a10 10 0 0 1 20 0Z%22 fill=%22%23c4432b%22/%3E%3Cpath d=%22M2 22.5h24%22 stroke=%22%231f1b16%22 stroke-width=%221.5%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M13 11h2v3h3v2h-3v3h-2v-3h-3v-2h3z%22 fill=%22%23fffdf9%22/%3E%3C/svg%3E';
+  var ICONO_CALENDARIO = ['M6.5 5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z', 'M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5'];
+  var ICONO_HECHO = ['M5 12.5l4.5 4.5L19 7.5'];
   var ICONO_ENVIAR = ['M3.4 20.4 21 12 3.4 3.6l2.2 7.2L14 12l-8.4 1.2Z'];
 
   var boton = el('button', 'ca-boton');
@@ -236,6 +274,66 @@
     });
   }
 
+  // Fechas en la zona de la clínica (la manda el motor), aunque el visitante esté en otra.
+  function formato(fecha, zona, opciones) {
+    opciones.timeZone = zona;
+    return new Intl.DateTimeFormat('es-ES', opciones).format(fecha).replace('.', '');
+  }
+
+  function descargarIcs(contenido) {
+    var url = URL.createObjectURL(new Blob([contenido], { type: 'text/calendar;charset=utf-8' }));
+    var enlace = el('a');
+    enlace.href = url;
+    enlace.download = 'cita-clinica-alba.ics';
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    // Se libera después: algunos navegadores aún están leyendo el archivo cuando vuelve click().
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  }
+
+  function pintarCita(c) {
+    var inicio = new Date(c.inicio);
+    var fin = new Date(c.fin);
+    if (isNaN(inicio.getTime()) || isNaN(fin.getTime())) return;
+    if ([c.servicio, c.zona, c.lugar, c.ics].some(function (v) { return typeof v !== 'string'; })) return;
+    var f = function (fecha, opciones) { return formato(fecha, c.zona, opciones); };
+    try { f(inicio, {}); } catch (e) { return; } // zona que el navegador no conoce
+    var hora = { hour: '2-digit', minute: '2-digit' };
+    var horas = f(inicio, hora) + ' – ' + f(fin, hora);
+    var minutos = Math.round((fin - inicio) / 60000);
+
+    var tarjeta = el('article', 'ca-tarjeta');
+    tarjeta.setAttribute('aria-label', 'Cita confirmada');
+    var cuerpo = el('div', 'ca-tarjeta-cuerpo');
+    // El bloque de fecha es decorativo: la fecha completa se lee en los datos.
+    var bloque = el('div', 'ca-tarjeta-fecha');
+    bloque.setAttribute('aria-hidden', 'true');
+    bloque.appendChild(el('small', '', f(inicio, { weekday: 'short' })));
+    bloque.appendChild(el('strong', '', f(inicio, { day: 'numeric' })));
+    bloque.appendChild(el('span', '', f(inicio, { month: 'short' })));
+    var datos = el('div', 'ca-tarjeta-datos');
+    var estado = el('span', 'ca-tarjeta-estado');
+    estado.appendChild(icono(ICONO_HECHO));
+    estado.appendChild(document.createTextNode('Confirmada'));
+    datos.appendChild(estado);
+    datos.appendChild(el('b', '', c.servicio));
+    datos.appendChild(el('span', 'ca-oculto', f(inicio, { weekday: 'long', day: 'numeric', month: 'long' })));
+    datos.appendChild(el('p', '', horas + ' · ' + minutos + ' min'));
+    datos.appendChild(el('p', '', c.lugar));
+    cuerpo.appendChild(bloque);
+    cuerpo.appendChild(datos);
+    var guardar = el('button', 'ca-calendario');
+    guardar.type = 'button';
+    guardar.appendChild(icono(ICONO_CALENDARIO));
+    guardar.appendChild(document.createTextNode('Añadir al calendario'));
+    guardar.addEventListener('click', function () { descargarIcs(c.ics); });
+    tarjeta.appendChild(cuerpo);
+    tarjeta.appendChild(guardar);
+    lista.appendChild(tarjeta);
+    lista.scrollTop = lista.scrollHeight;
+  }
+
   function crearSesion() {
     return fetch('/api/web/sesion', { method: 'POST' }).then(function (r) {
       if (r.status === 429) throw new Error('Demasiadas conexiones nuevas. Inténtalo en unos minutos.');
@@ -280,7 +378,9 @@
     if (m.tipo === 'mensajes') {
       error.textContent = '';
       pintar(m.mensajes);
-      if (m.botones && m.botones.length) pintarBotones(m.botones);
+      if (m.cita) pintarCita(m.cita);
+      // Cada respuesta trae sus botones; si no trae ninguno (habla una persona), se quitan los anteriores.
+      if (Array.isArray(m.botones)) pintarBotones(m.botones);
     } else if (m.tipo === 'error') {
       // La sesión ya no existe en el servidor: se olvida, y al reconectar se pide otra.
       if (m.sesion) { guardarToken(''); ultimoId = 0; }
@@ -318,7 +418,7 @@
     if (abrir) {
       if (!lista.childElementCount) {
         lista.appendChild(el('div', 'ca-msj ca-bot',
-          'Hola 👋 Soy el asistente de citas de Clínica Alba (centro ficticio de demostración). Usa los botones o escríbeme.'));
+          'Hola, soy el asistente de citas de Clínica Alba (centro ficticio de demostración). Usa los botones o escríbeme.'));
       }
       conectar().catch(function () {});
       entrada.focus();

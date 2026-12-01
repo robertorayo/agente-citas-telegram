@@ -29,8 +29,10 @@ const Cita = z.object({
   id: z.number().int(),
   chat_id: z.number().int(),
   nombre: z.string(),
+  servicio_id: z.number().int(),
   servicio: z.string(),
   inicio: z.string(),
+  fin: z.string(),
   texto: z.string(),
 })
 export type Servicio = z.infer<typeof Servicio>
@@ -107,14 +109,19 @@ export class Api {
   diasLibres(servicioId: number, cuantos = 6) {
     return this.pedir(z.array(Dia), 'GET', `/interna/servicios/${servicioId}/dias-libres?cuantos=${cuantos}`)
   }
-  huecos(servicioId: number, fecha: string) {
-    return this.pedir(z.object({ dia: Dia, horas: z.array(z.string()) }), 'GET', `/interna/servicios/${servicioId}/huecos?fecha=${encodeURIComponent(fecha)}`)
+  /** `sinCita`: la cita que se va a cambiar, que no cuenta como ocupada. */
+  huecos(servicioId: number, fecha: string, sinCita?: number) {
+    const extra = sinCita === undefined ? '' : `&sin_cita=${sinCita}`
+    return this.pedir(z.object({ dia: Dia, horas: z.array(z.string()) }), 'GET', `/interna/servicios/${servicioId}/huecos?fecha=${encodeURIComponent(fecha)}${extra}`)
   }
   citas(chatId: number) {
     return this.pedir(z.array(Cita), 'GET', `/interna/conversaciones/${chatId}/citas`)
   }
   reservar(chatId: number, servicioId: number, fecha: string, hora: string) {
     return this.pedir(Cita, 'POST', `/interna/conversaciones/${chatId}/citas`, { servicio_id: servicioId, fecha, hora })
+  }
+  cambiar(chatId: number, citaId: number, fecha: string, hora: string) {
+    return this.pedir(Cita, 'PATCH', `/interna/conversaciones/${chatId}/citas/${citaId}`, { fecha, hora })
   }
   cancelar(chatId: number, citaId: number) {
     return this.pedir(Cita, 'DELETE', `/interna/conversaciones/${chatId}/citas/${citaId}`)

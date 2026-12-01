@@ -18,6 +18,12 @@ describe('formato del flujo', () => {
     assert.throws(() => Flujo.parse(f), /no_existe/)
   })
 
+  it('rechaza un flujo con dos pasos que confirman la misma operación', () => {
+    const f = flujoJson()
+    f.pasos.otro_confirmar = { texto: '¿Seguro?', botones: [{ texto: 'Sí', ir: 'reservar' }] }
+    assert.throws(() => Flujo.parse(f), /Varios pasos confirman «reservar»: confirmar, otro_confirmar/)
+  })
+
   it('rechaza campos desconocidos y textos que faltan', () => {
     const f = flujoJson()
     f.pasos.menu.colores = 'rojo'
@@ -74,6 +80,10 @@ describe('recorrido de reserva con botones', () => {
     s = await pulsar(nucleo, s.botones[0]!.find((b) => b.texto === 'Confirmar')!.accion)
     assert.equal(s.texto, 'Cita confirmada: Fisioterapia, lunes 16 de noviembre a las 09:45.')
     assert.equal(api.citasGuardadas.length, 1)
+    // La cita reservada viaja en la salida para que el canal la muestre como tarjeta.
+    assert.deepEqual(s.cita && { servicio: s.cita.servicio, inicio: s.cita.inicio, fin: s.cita.fin }, {
+      servicio: 'Fisioterapia', inicio: '2026-11-16T09:45:00Z', fin: '2026-11-16T10:30:00Z',
+    })
     // Cada pulsación queda en el historial con el texto del botón cuando se conoce.
     assert.ok(api.mensajes.some((m) => m.texto === '[Pedir cita]' || m.texto === '[Botón]'))
   })
@@ -83,6 +93,7 @@ describe('recorrido de reserva con botones', () => {
     api.horas = []
     const s = await pulsar(nucleo, 'reservar:s2.d20261116.h0945')
     assert.equal(s.texto, 'Esa hora ya no está disponible. Elige otra, por favor.')
+    assert.equal(s.cita, undefined)
     assert.ok(s.botones.flat().some((b) => b.texto === 'Pedir cita'))
   })
 

@@ -80,6 +80,20 @@
       "columnas": 1,
       "volver": "menu"
     },
+    "confirmar_cambio": {
+      "texto": "¿Cambio tu cita de {cita} al {dia} a las {hora}?",
+      "botones": [
+        { "texto": "Confirmar cambio", "ir": "cambiar" },
+        { "texto": "No", "ir": "menu" }
+      ],
+      "columnas": 2
+    },
+    "cambiar": {
+      "hacer": "cambiar",
+      "texto": "Cita cambiada: {cita}.",
+      "siError": "{error}",
+      "menu": true
+    },
     "anular": {
       "texto": "¿Seguro que quieres cancelar la cita de {cita}?",
       "botones": [

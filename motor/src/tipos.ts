@@ -1,5 +1,5 @@
 // Tipos comunes a todos los canales: lo que entra (un texto o un botón) y lo que sale (texto y botones).
-import type { Canal } from './api.js'
+import type { Canal, Cita } from './api.js'
 
 export interface Boton {
   texto: string
@@ -11,6 +11,8 @@ export interface Salida {
   texto: string
   /** Filas de botones. */
   botones: Boton[][]
+  /** La cita que se acaba de reservar, para que el canal la muestre como tarjeta. */
+  cita?: Cita
 }
 
 interface EntradaBase {

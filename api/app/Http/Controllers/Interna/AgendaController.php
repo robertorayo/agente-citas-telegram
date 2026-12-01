@@ -36,9 +36,14 @@ class AgendaController extends Controller
 
     public function huecos(Request $request, int $servicio_id): JsonResponse
     {
-        $request->validate(['fecha' => ['required', 'string']]);
-        $dia = Fechas::dia($request->string('fecha')) ?? throw new ErrorAgenda('La fecha no es válida (AAAA-MM-DD).');
-        $horas = $this->agenda->huecosLibres($servicio_id, $dia, CarbonImmutable::now());
+        $datos = $request->validate([
+            'fecha' => ['required', 'string'],
+            // La cita que se va a cambiar: no cuenta como ocupada, igual que al hacer el cambio.
+            'sin_cita' => ['sometimes', 'integer', 'min:1'],
+        ]);
+        $dia = Fechas::dia($datos['fecha']) ?? throw new ErrorAgenda('La fecha no es válida (AAAA-MM-DD).');
+        $sinCita = isset($datos['sin_cita']) ? (int) $datos['sin_cita'] : null;
+        $horas = $this->agenda->huecosLibres($servicio_id, $dia, CarbonImmutable::now(), $sinCita);
 
         return response()->json(['dia' => self::dia($dia), 'horas' => array_map(fn ($h) => $h->format('H:i'), $horas)]);
     }
@@ -59,6 +64,17 @@ class AgendaController extends Controller
         $cita = $this->agenda->reservar($chat_id, $conv->nombre, $datos['servicio_id'], $datos['fecha'], $datos['hora'], CarbonImmutable::now());
 
         return response()->json($cita->aJson(), 201);
+    }
+
+    public function cambiar(Request $request, int $chat_id, int $cita_id): JsonResponse
+    {
+        $datos = $request->validate([
+            'fecha' => ['required', 'string', 'date_format:Y-m-d'],
+            'hora' => ['required', 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+        ]);
+        $cita = $this->agenda->cambiar($chat_id, $cita_id, $datos['fecha'], $datos['hora'], CarbonImmutable::now());
+
+        return response()->json($cita->aJson());
     }
 
     public function cancelar(int $chat_id, int $cita_id): JsonResponse

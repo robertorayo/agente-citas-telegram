@@ -2,7 +2,8 @@
 // «chatServidor»). Al reconectar, el navegador dice cuál es el último mensaje que tiene y recibe los posteriores.
 import { WebSocket, WebSocketServer } from 'ws'
 import { z } from 'zod'
-import { type Api, ErrorApi, type Mensaje } from '../api.js'
+import { type Api, type Cita, ErrorApi, type Mensaje } from '../api.js'
+import { tarjeta, type TarjetaCita } from '../calendario.js'
 import { LimitadorUso } from '../guardarrailes.js'
 import type { Nucleo } from '../nucleo.js'
 import type { Boton } from '../tipos.js'
@@ -12,6 +13,16 @@ const DelCliente = z.discriminatedUnion('tipo', [
   z.strictObject({ tipo: z.literal('texto'), texto: z.string().min(1).max(1000) }),
   z.strictObject({ tipo: z.literal('accion'), accion: z.string().max(64), etiqueta: z.string().max(60).optional() }),
 ])
+
+/** La tarjeta es un extra: si la cita llega con una fecha que no se entiende, el mensaje sale sin ella. */
+function crearTarjeta(cita: Cita, zona: string): TarjetaCita | undefined {
+  try {
+    return tarjeta(cita, new Date(), zona)
+  } catch (e) {
+    console.warn('No se pudo preparar la tarjeta de la cita:', e)
+    return undefined
+  }
+}
 
 interface Sesion {
   token: string
@@ -108,7 +119,7 @@ export class CanalWeb {
       const r = await this.nucleo.procesar(
         mensaje.tipo === 'texto' ? { ...base, tipo: 'texto', texto: mensaje.texto } : { ...base, tipo: 'accion', accion: mensaje.accion, etiqueta: mensaje.etiqueta },
       )
-      await this.difundir(sesion.chatId, r.salida?.botones ?? [])
+      await this.difundir(sesion.chatId, r.salida?.botones ?? [], r.salida?.cita)
     } catch (e) {
       console.warn('Error atendiendo el chat web:', e)
       this.enviar(ws, { tipo: 'error', mensaje: 'No se ha podido enviar. Inténtalo de nuevo.' })
@@ -116,17 +127,19 @@ export class CanalWeb {
   }
 
   /** Envía a una pestaña los mensajes que aún no tiene. */
-  private async ponerAlDia(ws: WebSocket, sesion: Sesion, botones: Boton[][] = []) {
+  private async ponerAlDia(ws: WebSocket, sesion: Sesion, botones: Boton[][] = [], cita?: TarjetaCita) {
     const mensajes: Mensaje[] = await this.api.mensajesWeb(sesion.token, sesion.ultimoId)
-    if (mensajes.length === 0 && botones.length === 0) return
+    if (mensajes.length === 0 && botones.length === 0 && !cita) return
     sesion.ultimoId = mensajes.at(-1)?.id ?? sesion.ultimoId
-    this.enviar(ws, { tipo: 'mensajes', mensajes, botones })
+    // La tarjeta solo acompaña a la respuesta en el momento: al recargar la página queda el texto de la confirmación.
+    this.enviar(ws, { tipo: 'mensajes', mensajes, botones, ...(cita ? { cita } : {}) })
   }
 
   /** Pone al día todas las pestañas abiertas de esa conversación (un visitante puede tener varias). */
-  async difundir(chatId: number, botones: Boton[][] = []) {
+  async difundir(chatId: number, botones: Boton[][] = [], cita?: Cita) {
     const abiertas = [...(this.porChat.get(chatId) ?? [])]
-    await Promise.allSettled(abiertas.map((ws) => this.ponerAlDia(ws, this.sesiones.get(ws)!, botones)))
+    const extra = cita && crearTarjeta(cita, this.nucleo.zonaHoraria)
+    await Promise.allSettled(abiertas.map((ws) => this.ponerAlDia(ws, this.sesiones.get(ws)!, botones, extra)))
   }
 
   /**

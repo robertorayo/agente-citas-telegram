@@ -83,13 +83,15 @@
       },
       "Cita": {
         "type": "object",
-        "required": ["id", "chat_id", "nombre", "servicio", "inicio", "texto"],
+        "required": ["id", "chat_id", "nombre", "servicio_id", "servicio", "inicio", "fin", "texto"],
         "properties": {
           "id": { "type": "integer" },
           "chat_id": { "type": "integer", "format": "int64" },
           "nombre": { "type": "string" },
+          "servicio_id": { "type": "integer" },
           "servicio": { "type": "string" },
           "inicio": { "type": "string", "format": "date-time" },
+          "fin": { "type": "string", "format": "date-time" },
           "texto": { "type": "string", "examples": ["Fisioterapia, jueves 19 de noviembre a las 16:45"] }
         }
       },
@@ -266,7 +268,10 @@
       "parameters": [{ "name": "servicio_id", "in": "path", "required": true, "schema": { "type": "integer" } }],
       "get": {
         "tags": ["interna"], "security": [{ "motor": [] }],
-        "parameters": [{ "name": "fecha", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } }],
+        "parameters": [
+          { "name": "fecha", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
+          { "name": "sin_cita", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1 }, "description": "Cita que se va a cambiar: no cuenta como ocupada, igual que al hacer el cambio." }
+        ],
         "responses": {
           "200": { "description": "Horas libres (HH:MM, hora de Madrid)", "content": { "application/json": { "schema": {
             "type": "object", "required": ["dia", "horas"],
@@ -305,6 +310,29 @@
         { "$ref": "#/components/parameters/chatId" },
         { "name": "cita_id", "in": "path", "required": true, "schema": { "type": "integer" } }
       ],
+      "patch": {
+        "tags": ["interna"], "security": [{ "motor": [] }],
+        "summary": "Cambia de día u hora una cita futura del propio paciente, en el mismo servicio y en una sola transacción. Si la hora nueva no está libre, la cita no cambia.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["fecha", "hora"],
+                "properties": {
+                  "fecha": { "type": "string", "format": "date", "examples": ["2026-11-16"] },
+                  "hora": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "examples": ["09:45"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Cambiada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cita" } } } },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      },
       "delete": {
         "tags": ["interna"], "security": [{ "motor": [] }],
         "summary": "Cancela una cita futura del propio paciente. Responde igual si no existe o es de otro.",

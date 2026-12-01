@@ -4,27 +4,33 @@
 
 <p align="center">
   <a href="https://github.com/robertorayo/agente-citas-telegram/actions/workflows/ci.yml"><img src="https://github.com/robertorayo/agente-citas-telegram/actions/workflows/ci.yml/badge.svg?branch=develop" alt="CI"></a>
-  <img src="https://img.shields.io/badge/Node.js_22-1a1433?style=flat-square&logo=nodedotjs&logoColor=10c98f" alt="Node.js 22">
-  <img src="https://img.shields.io/badge/TypeScript-1a1433?style=flat-square&logo=typescript&logoColor=00c2d1" alt="TypeScript">
-  <img src="https://img.shields.io/badge/Laravel_13-1a1433?style=flat-square&logo=laravel&logoColor=ff6b5b" alt="Laravel 13">
-  <img src="https://img.shields.io/badge/React_19-1a1433?style=flat-square&logo=react&logoColor=00c2d1" alt="React 19">
-  <img src="https://img.shields.io/badge/PostgreSQL-1a1433?style=flat-square&logo=postgresql&logoColor=c4b0ff" alt="PostgreSQL">
-  <img src="https://img.shields.io/badge/Docker-1a1433?style=flat-square&logo=docker&logoColor=00c2d1" alt="Docker">
-  <img src="https://img.shields.io/badge/OpenAPI_3.1-1a1433?style=flat-square&logo=openapiinitiative&logoColor=10c98f" alt="OpenAPI 3.1">
+  <img src="https://img.shields.io/badge/Node.js_22-1d1915?style=flat-square&logo=nodedotjs&logoColor=f6b66c" alt="Node.js 22">
+  <img src="https://img.shields.io/badge/TypeScript-1d1915?style=flat-square&logo=typescript&logoColor=f3ede4" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Laravel_13-1d1915?style=flat-square&logo=laravel&logoColor=f6b66c" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/React_19-1d1915?style=flat-square&logo=react&logoColor=f3ede4" alt="React 19">
+  <img src="https://img.shields.io/badge/PostgreSQL-1d1915?style=flat-square&logo=postgresql&logoColor=f3ede4" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Docker-1d1915?style=flat-square&logo=docker&logoColor=f3ede4" alt="Docker">
+  <img src="https://img.shields.io/badge/OpenAPI_3.1-1d1915?style=flat-square&logo=openapiinitiative&logoColor=f6b66c" alt="OpenAPI 3.1">
 </p>
 
 <p align="center">
-  <a href="https://agente-citas-telegram.onrender.com"><img src="https://img.shields.io/badge/Probar_el_chat-web-ff3d8b?style=for-the-badge&labelColor=1a1433" alt="Probar el chat web"></a>
-  <a href="https://agente-citas-telegram.onrender.com/panel/?demo"><img src="https://img.shields.io/badge/Panel-modo_demo-7c4dff?style=for-the-badge&labelColor=1a1433" alt="Panel en modo demo"></a>
-  <a href="https://t.me/turnos_demobot"><img src="https://img.shields.io/badge/Telegram-@turnos__demobot-00c2d1?style=for-the-badge&logo=telegram&logoColor=white&labelColor=1a1433" alt="Bot de Telegram"></a>
+  <a href="https://agente-citas-telegram.onrender.com"><img src="https://img.shields.io/badge/Probar_el_chat-web-c4432b?style=for-the-badge&labelColor=1d1915" alt="Probar el chat web"></a>
+  <a href="https://agente-citas-telegram.onrender.com/panel/?demo"><img src="https://img.shields.io/badge/Panel-modo_demo-5e554a?style=for-the-badge&labelColor=1d1915" alt="Panel en modo demo"></a>
+  <a href="https://t.me/turnos_demobot"><img src="https://img.shields.io/badge/Telegram-@turnos__demobot-5e554a?style=for-the-badge&logo=telegram&logoColor=white&labelColor=1d1915" alt="Bot de Telegram"></a>
 </p>
 
-Asistente de citas para un centro médico ficticio (Clínica Alba). Los pacientes piden, consultan y cancelan citas por **Telegram** o desde el **chat de la web**, con botones o escribiendo con normalidad. Si hace falta, la conversación pasa a una persona, que recibe un aviso en Telegram y responde desde el panel de recepción o desde el propio Telegram.
+Asistente de citas para un centro médico ficticio (Clínica Alba). Los pacientes piden, consultan, cambian y cancelan citas por **Telegram** o desde el **chat de la web**, con botones o escribiendo con normalidad. Si hace falta, la conversación pasa a una persona, que recibe un aviso en Telegram y responde desde el panel de recepción o desde el propio Telegram.
 
 El proyecto son dos servicios unidos por contratos JSON: un **motor de conversación en Node.js y TypeScript** (canales, flujos, IA) y una **API en PHP con Laravel** (agenda, conversaciones, auditoría). La primera versión, con todo en Python, está en la etiqueta `v1-python`.
 
 > [!NOTE]
 > El servicio está en el plan gratuito de Render: si lleva un rato sin visitas, la primera carga tarda alrededor de un minuto en despertar.
+
+<p align="center">
+  <img src="docs/img/web.jpg" alt="Inicio de la web de Clínica Alba: fondo oscuro con la luz del amanecer entrando por la ventana, el titular «Tu cita, pedida antes de que abra la clínica» y, a la derecha, una conversación de ejemplo con el asistente que ofrece tres horas y la tarjeta de la cita de fisioterapia del jueves 3 a las 16:45." width="100%">
+</p>
+
+La web cuenta un día en la clínica a medida que se baja: empieza antes de abrir, con la luz del amanecer, y termina al atardecer. Usa una paleta cálida con un solo acento terracota, fuentes del sistema, y los efectos y animaciones son solo CSS, sin librerías. El chat comparte esa paleta y todo su texto cumple el contraste AA de WCAG. La dirección visual está en [`DISENO.md`](DISENO.md).
 
 ## Qué hace
 
@@ -36,13 +42,13 @@ El proyecto son dos servicios unidos por contratos JSON: un **motor de conversac
     </td>
     <td width="50%" valign="top">
       <h4>🧩 Citas con botones, definidas en JSON</h4>
-      Pedir cita (servicio → día → hora → confirmar), ver las citas pendientes y cancelarlas. Los pasos, los textos y las palabras clave de los guardarraíles están en <a href="motor/flujos/clinica.json"><code>motor/flujos/clinica.json</code></a>, validado con un esquema al arrancar: se cambian sin tocar código. Funciona sin IA.
+      Pedir cita (servicio → día → hora → confirmar), ver las citas pendientes, cambiarlas de día u hora y cancelarlas. En el chat web, la cita confirmada se muestra como una tarjeta con «Añadir al calendario» (un archivo .ics). Los pasos, los textos y las palabras clave de los guardarraíles están en <a href="motor/flujos/clinica.json"><code>motor/flujos/clinica.json</code></a>, validado con un esquema al arrancar: se cambian sin tocar código. Funciona sin IA.
     </td>
   </tr>
   <tr>
     <td valign="top">
       <h4>🤖 Texto libre con IA</h4>
-      Un modelo de lenguaje entiende mensajes como «¿tenéis hueco para fisio el jueves por la tarde?» y usa herramientas para consultar huecos, reservar y cancelar. Cada herramienta es una llamada a la API de Laravel. Pide confirmación antes de reservar o cancelar.
+      Un modelo de lenguaje entiende mensajes como «¿tenéis hueco para fisio el jueves por la tarde?» y usa herramientas para consultar servicios, huecos y citas. Lo que encuentra lo ofrece como botones. Para reservar, cambiar o cancelar, la IA solo comprueba los datos y propone la operación: la cita no cambia hasta que el paciente pulsa el botón de confirmar. Las herramientas consultan la API de Laravel; pasar a una persona lo resuelve el propio motor.
     </td>
     <td valign="top">
       <h4>⚡ Tiempo real</h4>
@@ -66,7 +72,7 @@ El proyecto son dos servicios unidos por contratos JSON: un **motor de conversac
     </td>
     <td valign="top">
       <h4>📊 Auditoría y métricas</h4>
-      Cada reserva, cancelación, llamada a herramienta, traspaso y aviso queda registrado. El panel muestra actividad por canal, citas, traspasos, tasa de fallo y tiempos de la IA (media y p95), herramientas más usadas y guardarraíles activados, por 24 horas, 7 o 30 días. Si la IA falla, el operador recibe una alerta en Telegram, como mucho una cada 15 minutos.
+      Cada reserva, cambio, cancelación, llamada a herramienta, traspaso y aviso queda registrado. El panel muestra actividad por canal, citas, traspasos, tasa de fallo y tiempos de la IA (media y p95), herramientas más usadas y guardarraíles activados, por 24 horas, 7 o 30 días. Si la IA falla, el operador recibe una alerta en Telegram, como mucho una cada 15 minutos.
     </td>
   </tr>
   <tr>

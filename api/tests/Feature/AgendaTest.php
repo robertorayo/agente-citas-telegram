@@ -73,6 +73,89 @@ it('solo deja cancelar las citas propias y libera el hueco', function () {
     expect($libres)->toContain('09:00');
 });
 
+it('cambia la hora de una cita en el mismo servicio, conserva su id y libera el hueco anterior', function () use ($horas) {
+    $cita = $this->agenda->reservar(1, 'Ana', FISIO, '2026-11-16', '09:00', ahora());
+    $cambiada = $this->agenda->cambiar(1, $cita->id, '2026-11-17', '16:00', ahora());
+
+    expect($cambiada->id)->toBe($cita->id)
+        ->and($cambiada->describir())->toBe('Fisioterapia, martes 17 de noviembre a las 16:00')
+        ->and($cambiada->inicio->diffInMinutes($cambiada->fin))->toEqual(45)
+        ->and($this->agenda->citasFuturas(1, ahora()))->toHaveCount(1)
+        ->and($horas($this->agenda->huecosLibres(FISIO, hora(0), ahora())))->toContain('09:00')
+        ->and($horas($this->agenda->huecosLibres(FISIO, hora(0, 0, '2026-11-17'), ahora())))->not->toContain('16:00');
+    expect(\App\Models\Evento::where('tipo', 'cita_cambiada')->first()->detalle)
+        ->toMatchArray(['cita_id' => $cita->id, 'antes' => '2026-11-16T09:00:00+01:00', 'inicio' => '2026-11-17T16:00:00+01:00']);
+});
+
+it('si la hora nueva no está libre, la cita se queda como estaba', function () {
+    $cita = $this->agenda->reservar(1, 'Ana', MEDICINA, '2026-11-16', '09:00', ahora());
+    $this->agenda->reservar(2, 'Luis', MEDICINA, '2026-11-16', '10:00', ahora());
+
+    expect(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-16', '10:00', ahora()))
+        ->toThrow(ErrorAgenda::class, 'ya no está disponible')
+        ->and(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-16', '09:07', ahora()))->toThrow(ErrorAgenda::class)
+        ->and(fn () => $this->agenda->cambiar(1, $cita->id, '16/11/2026', '10:20', ahora()))->toThrow(ErrorAgenda::class, 'no son válidas')
+        ->and(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-16', '09:00', ahora()))->toThrow(ErrorAgenda::class, 'ya es a esa hora');
+    expect($cita->fresh()->inicio->equalTo(hora(9)))->toBeTrue()
+        ->and(\App\Models\Evento::where('tipo', 'cita_cambiada')->count())->toBe(0);
+});
+
+it('solo cambia citas propias y confirmadas, y no la solapa con otra del paciente', function () {
+    $cita = $this->agenda->reservar(1, 'Ana', MEDICINA, '2026-11-16', '09:00', ahora());
+    $this->agenda->reservar(1, 'Ana', FISIO, '2026-11-16', '16:00', ahora());
+
+    expect(fn () => $this->agenda->cambiar(2, $cita->id, '2026-11-16', '10:00', ahora()))->toThrow(ErrorAgenda::class, 'No encuentro')
+        ->and(fn () => $this->agenda->cambiar(1, 999, '2026-11-16', '10:00', ahora()))->toThrow(ErrorAgenda::class, 'No encuentro')
+        ->and(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-16', '16:20', ahora()))->toThrow(ErrorAgenda::class, 'otra cita a esa hora');
+    // Al cambiar no cuenta para el límite de citas: tiene 2 (el máximo) y puede mover una.
+    $this->agenda->cambiar(1, $cita->id, '2026-11-16', '17:00', ahora());
+
+    $this->agenda->cancelar(1, $cita->id, ahora());
+    expect(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-16', '18:00', ahora()))->toThrow(ErrorAgenda::class, 'No encuentro');
+});
+
+it('una cita se puede cambiar hasta el minuto antes de empezar', function () {
+    $cita = $this->agenda->reservar(1, 'Ana', MEDICINA, '2026-11-16', '09:00', ahora());
+    // Justo a la hora de la cita ya no; un minuto antes, sí.
+    expect(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-16', '12:00', hora(9)))->toThrow(ErrorAgenda::class, 'ya ha pasado')
+        ->and(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-16', '12:00', hora(9, 1)))->toThrow(ErrorAgenda::class, 'ya ha pasado');
+    expect($this->agenda->cambiar(1, $cita->id, '2026-11-16', '12:00', hora(8, 59))->inicio->equalTo(hora(12)))->toBeTrue();
+});
+
+it('la hora nueva respeta la antelación mínima de una hora', function () {
+    $cita = $this->agenda->reservar(1, 'Ana', MEDICINA, '2026-11-17', '09:00', ahora());
+    // Las 9:00 a 59 minutos no valen; justo a 60, sí; a 61, también.
+    expect(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-16', '09:00', hora(8, 1)))->toThrow(ErrorAgenda::class, 'ya no está disponible');
+    expect($this->agenda->cambiar(1, $cita->id, '2026-11-16', '09:00', hora(8))->inicio->equalTo(hora(9)))->toBeTrue();
+    expect($this->agenda->cambiar(1, $cita->id, '2026-11-16', '09:20', hora(8, 19))->inicio->equalTo(hora(9, 20)))->toBeTrue();
+});
+
+it('la hora nueva respeta el límite de días y no cae en fin de semana', function () {
+    $cita = $this->agenda->reservar(1, 'Ana', MEDICINA, '2026-11-16', '09:00', ahora());
+    // Hoy es el 16 de noviembre y se reserva hasta 30 días después: el 15 y el 16 de diciembre valen, el 17 ya no.
+    expect($this->agenda->cambiar(1, $cita->id, '2026-12-15', '09:00', ahora())->inicio->equalTo(hora(9, 0, '2026-12-15')))->toBeTrue()
+        ->and($this->agenda->cambiar(1, $cita->id, '2026-12-16', '09:00', ahora())->inicio->equalTo(hora(9, 0, '2026-12-16')))->toBeTrue();
+    expect(fn () => $this->agenda->cambiar(1, $cita->id, '2026-12-17', '09:00', ahora()))->toThrow(ErrorAgenda::class, 'ya no está disponible')
+        ->and(fn () => $this->agenda->cambiar(1, $cita->id, '2026-11-21', '09:00', ahora()))->toThrow(ErrorAgenda::class, 'ya no está disponible');
+});
+
+it('una cita que quedó fuera de la rejilla no tapa el hueco al que se cambia', function () use ($horas) {
+    // Como si se hubiera reservado antes de cambiar el horario: 9:10-9:30, que pisa los huecos de 9:00 y de 9:20.
+    $cita = Cita::create([
+        'chat_id' => 1, 'nombre' => 'Ana', 'servicio_id' => MEDICINA,
+        'inicio' => Fechas::utc(hora(9, 10)), 'fin' => Fechas::utc(hora(9, 30)), 'estado' => 'confirmada', 'creada' => now(),
+    ]);
+    // Las horas libres que ve la IA al proponer el cambio coinciden con lo que luego acepta el cambio.
+    expect($horas($this->agenda->huecosLibres(MEDICINA, hora(0), ahora())))->not->toContain('09:20')
+        ->and($horas($this->agenda->huecosLibres(MEDICINA, hora(0), ahora(), $cita->id)))->toContain('09:20');
+    expect($this->agenda->cambiar(1, $cita->id, '2026-11-16', '09:20', ahora())->inicio->equalTo(hora(9, 20)))->toBeTrue();
+});
+
+it('en fisioterapia (45 minutos) se cambia al hueco contiguo', function () {
+    $cita = $this->agenda->reservar(1, 'Ana', FISIO, '2026-11-16', '09:00', ahora());
+    expect($this->agenda->cambiar(1, $cita->id, '2026-11-16', '09:45', ahora())->inicio->equalTo(hora(9, 45)))->toBeTrue();
+});
+
 it('busca días con huecos saltando el fin de semana', function () {
     $dias = $this->agenda->diasConHuecos(MEDICINA, ahora(), 6);
     expect($dias)->toHaveCount(6)
