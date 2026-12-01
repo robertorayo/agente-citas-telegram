@@ -3,7 +3,7 @@
 // Los botones no guardan estado en el servidor: cada uno lleva el paso al que va y los datos elegidos hasta ese
 // momento (servicio, día, hora o cita), codificados en su «accion». Así funciona igual en Telegram y en la web, y
 // sobrevive a un reinicio del servidor a mitad de una reserva.
-import { type Api, ErrorApi } from '../api.js'
+import { type Api, type Cita, ErrorApi } from '../api.js'
 import type { Boton, Salida } from '../tipos.js'
 import type { Flujo, Paso } from './esquema.js'
 
@@ -157,12 +157,14 @@ export class MotorFlujos {
 
     // 1) La operación del paso, si tiene.
     let texto = paso.texto
+    let reservada: Cita | undefined
     if (paso.hacer === 'pasar_a_humano') return { texto: await ctx.pedirHumano(), botones: [] }
     if (paso.hacer) {
       try {
         if (paso.hacer === 'reservar') {
           if (datos.s === undefined || !datos.d || !datos.h) return this.noValido()
-          vars.cita = (await this.api.reservar(ctx.chatId, datos.s, isoDia(datos.d), isoHora(datos.h))).texto
+          reservada = await this.api.reservar(ctx.chatId, datos.s, isoDia(datos.d), isoHora(datos.h))
+          vars.cita = reservada.texto
         } else {
           if (datos.c === undefined) return this.noValido()
           vars.cita = (await this.api.cancelar(ctx.chatId, datos.c)).texto
@@ -199,7 +201,7 @@ export class MotorFlujos {
     }
     if (paso.menu) filas.push(...this.menu())
 
-    return { texto: rellenar(texto, vars), botones: filas.filter((f) => f.length > 0) }
+    return { texto: rellenar(texto, vars), botones: filas.filter((f) => f.length > 0), ...(reservada ? { cita: reservada } : {}) }
   }
 
   private async elementos(de: NonNullable<Paso['opciones']>['de'], datos: Datos, chatId: number): Promise<Elemento[]> {

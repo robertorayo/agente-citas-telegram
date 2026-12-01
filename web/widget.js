@@ -64,6 +64,27 @@
     '.ca-escribiendo{align-self:flex-start;display:flex;gap:4px;padding:13px 14px;border-radius:18px;background:#fff;',
     'box-shadow:0 6px 16px -10px rgba(26,20,51,.25)}',
     '.ca-escribiendo i{width:7px;height:7px;border-radius:50%;background:#7c4dff;opacity:.5}',
+    // Tarjeta de cita confirmada: bloque de fecha, corte punteado y datos, con el botón del calendario debajo.
+    // flex:none: con overflow:hidden, la lista (flex en columna) la encogería hasta cero al llenarse.
+    '.ca-tarjeta{flex:none;align-self:flex-start;width:92%;margin:0;background:#fff;border-radius:20px;overflow:hidden;',
+    'box-shadow:0 1px 0 rgba(26,20,51,.06),0 14px 30px -16px rgba(124,77,255,.45)}',
+    '.ca-tarjeta::before{content:"";display:block;height:6px;background:' + ALBA + '}',
+    '.ca-tarjeta-cuerpo{display:grid;grid-template-columns:78px 1fr}',
+    '.ca-tarjeta-fecha{display:grid;place-content:center;text-align:center;padding:14px 6px;border-right:2px dashed #ecdfff;text-transform:uppercase}',
+    '.ca-tarjeta-fecha small{font-size:11px;font-weight:700;letter-spacing:.08em;color:#e0256f}',
+    '.ca-tarjeta-fecha strong{font-size:30px;line-height:1;font-weight:800}',
+    '.ca-tarjeta-fecha span{font-size:12px;color:#6b6585;letter-spacing:.06em}',
+    '.ca-tarjeta-datos{padding:12px 14px;min-width:0}',
+    '.ca-tarjeta-estado{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#0b7a55;background:#e6f8f1;border-radius:999px;padding:2px 9px}',
+    '.ca-tarjeta-estado svg{width:12px;height:12px}',
+    '.ca-tarjeta-datos b{display:block;margin:6px 0 2px;font-size:16px}',
+    '.ca-tarjeta-datos p{margin:0;color:#6b6585;font-size:13px}',
+    '.ca-calendario{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 28px);margin:0 14px 14px;',
+    'border:0;border-radius:14px;padding:10px;background:' + ALBA + ';color:#fff;font:700 13.5px ' + FUENTE + ';cursor:pointer;',
+    'box-shadow:0 8px 18px -8px rgba(255,61,139,.7);transition:transform .25s}',
+    '.ca-calendario:hover{transform:translateY(-2px)}',
+    '.ca-calendario:focus-visible{outline:3px solid #7c4dff;outline-offset:3px}',
+    '.ca-calendario svg{width:17px;height:17px}',
     '.ca-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
     // Atajos y formulario
     '.ca-atajos{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0;background:#fff}',
@@ -90,13 +111,15 @@
     '.ca-boton{animation:ca-brillo 6s ease-in-out infinite alternate}',
     '.ca-boton[aria-expanded="false"] .ca-ico::after{animation:ca-pulso 2.4s ease-out infinite}',
     '.ca-caja.ca-abierta{animation:ca-entrar .42s cubic-bezier(.22,1,.36,1)}',
-    '.ca-msj,.ca-escribiendo{animation:ca-brotar .38s cubic-bezier(.22,1,.36,1) both}',
+    '.ca-msj,.ca-escribiendo,.ca-tarjeta{animation:ca-brotar .38s cubic-bezier(.22,1,.36,1) both}',
+    '.ca-tarjeta-estado path{stroke-dasharray:24;stroke-dashoffset:24;animation:ca-trazo .45s .35s ease-out forwards}',
     '.ca-escribiendo i{animation:ca-saltar 1.1s ease-in-out infinite}',
     '.ca-escribiendo i:nth-child(2){animation-delay:.15s}.ca-escribiendo i:nth-child(3){animation-delay:.3s}}',
-    '@media (prefers-reduced-motion:reduce){.ca-boton:hover,.ca-cerrar:hover,.ca-atajo:hover,.ca-form button:hover:not(:disabled){transform:none}}',
+    '@media (prefers-reduced-motion:reduce){.ca-boton:hover,.ca-cerrar:hover,.ca-atajo:hover,.ca-calendario:hover,.ca-form button:hover:not(:disabled){transform:none}}',
     '@keyframes ca-entrar{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:none}}',
     '@keyframes ca-brotar{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}',
     '@keyframes ca-saltar{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}',
+    '@keyframes ca-trazo{to{stroke-dashoffset:0}}',
     '@keyframes ca-pulso{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.8);opacity:0}}',
     '@keyframes ca-brillo{from{background-position:0% 50%}to{background-position:100% 50%}}',
     '@media (max-width:480px){.ca-boton{right:14px;bottom:14px}.ca-caja{right:16px;bottom:82px;height:calc(100vh - 110px)}}'
@@ -133,6 +156,8 @@
   var ICONO_CERRAR = ['M6 6l12 12M18 6 6 18'];
   // Logo de la clínica (amanecer con cruz), el mismo que el favicon del panel.
   var LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E %3Cdefs%3E %3ClinearGradient id=%22ca-sol%22 gradientUnits=%22userSpaceOnUse%22 x1=%220%22 y1=%2211%22 x2=%220%22 y2=%2237%22%3E %3Cstop offset=%220%22 stop-color=%22%23ffe08a%22/%3E %3Cstop offset=%22.3%22 stop-color=%22%23ffbf6e%22/%3E %3Cstop offset=%22.62%22 stop-color=%22%23ff8f78%22/%3E %3Cstop offset=%221%22 stop-color=%22%23ff4f8f%22/%3E %3C/linearGradient%3E %3CradialGradient id=%22ca-halo%22 gradientUnits=%22userSpaceOnUse%22 cx=%2224%22 cy=%2234%22 r=%2224%22%3E %3Cstop offset=%22.6%22 stop-color=%22%23ffb36b%22 stop-opacity=%22.45%22/%3E %3Cstop offset=%221%22 stop-color=%22%23ffb36b%22 stop-opacity=%220%22/%3E %3C/radialGradient%3E %3ClinearGradient id=%22ca-horizonte%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%220%22%3E %3Cstop offset=%220%22 stop-color=%22%23ff3d8b%22/%3E %3Cstop offset=%221%22 stop-color=%22%237c4dff%22/%3E %3C/linearGradient%3E %3CclipPath id=%22ca-cielo%22%3E%3Cpath d=%22M0 0H48V39Q24 31 0 39Z%22/%3E%3C/clipPath%3E %3C/defs%3E %3Cg clip-path=%22url%28%23ca-cielo%29%22%3E %3Ccircle cx=%2224%22 cy=%2235%22 r=%2224%22 fill=%22url%28%23ca-halo%29%22/%3E %3Ccircle cx=%2224%22 cy=%2235%22 r=%2221%22 fill=%22url%28%23ca-sol%29%22/%3E %3C/g%3E %3Cpath d=%22M1 40Q24 30.6 47 40Q24 35.2 1 40Z%22 fill=%22url%28%23ca-horizonte%29%22/%3E %3Cpath d=%22M22.1 18h3.8v5h5v3.8h-5v5h-3.8v-5h-5V23h5z%22 fill=%22%23ff3d8b%22 stroke=%22%23fff%22 stroke-width=%221.4%22 stroke-linejoin=%22round%22 paint-order=%22stroke%22/%3E%3C/svg%3E';
+  var ICONO_CALENDARIO = ['M6.5 5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z', 'M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5'];
+  var ICONO_HECHO = ['M5 12.5l4.5 4.5L19 7.5'];
   var ICONO_ENVIAR = ['M3.4 20.4 21 12 3.4 3.6l2.2 7.2L14 12l-8.4 1.2Z'];
 
   var boton = el('button', 'ca-boton');
@@ -236,6 +261,66 @@
     });
   }
 
+  // Fechas en la zona de la clínica (la manda el motor), aunque el visitante esté en otra.
+  function formato(fecha, zona, opciones) {
+    opciones.timeZone = zona;
+    return new Intl.DateTimeFormat('es-ES', opciones).format(fecha).replace('.', '');
+  }
+
+  function descargarIcs(contenido) {
+    var url = URL.createObjectURL(new Blob([contenido], { type: 'text/calendar;charset=utf-8' }));
+    var enlace = el('a');
+    enlace.href = url;
+    enlace.download = 'cita-clinica-alba.ics';
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    // Se libera después: algunos navegadores aún están leyendo el archivo cuando vuelve click().
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  }
+
+  function pintarCita(c) {
+    var inicio = new Date(c.inicio);
+    var fin = new Date(c.fin);
+    if (isNaN(inicio.getTime()) || isNaN(fin.getTime())) return;
+    if ([c.servicio, c.zona, c.lugar, c.ics].some(function (v) { return typeof v !== 'string'; })) return;
+    var f = function (fecha, opciones) { return formato(fecha, c.zona, opciones); };
+    try { f(inicio, {}); } catch (e) { return; } // zona que el navegador no conoce
+    var hora = { hour: '2-digit', minute: '2-digit' };
+    var horas = f(inicio, hora) + ' – ' + f(fin, hora);
+    var minutos = Math.round((fin - inicio) / 60000);
+
+    var tarjeta = el('article', 'ca-tarjeta');
+    tarjeta.setAttribute('aria-label', 'Cita confirmada');
+    var cuerpo = el('div', 'ca-tarjeta-cuerpo');
+    // El bloque de fecha es decorativo: la fecha completa se lee en los datos.
+    var bloque = el('div', 'ca-tarjeta-fecha');
+    bloque.setAttribute('aria-hidden', 'true');
+    bloque.appendChild(el('small', '', f(inicio, { weekday: 'short' })));
+    bloque.appendChild(el('strong', '', f(inicio, { day: 'numeric' })));
+    bloque.appendChild(el('span', '', f(inicio, { month: 'short' })));
+    var datos = el('div', 'ca-tarjeta-datos');
+    var estado = el('span', 'ca-tarjeta-estado');
+    estado.appendChild(icono(ICONO_HECHO));
+    estado.appendChild(document.createTextNode('Confirmada'));
+    datos.appendChild(estado);
+    datos.appendChild(el('b', '', c.servicio));
+    datos.appendChild(el('span', 'ca-oculto', f(inicio, { weekday: 'long', day: 'numeric', month: 'long' })));
+    datos.appendChild(el('p', '', horas + ' · ' + minutos + ' min'));
+    datos.appendChild(el('p', '', c.lugar));
+    cuerpo.appendChild(bloque);
+    cuerpo.appendChild(datos);
+    var guardar = el('button', 'ca-calendario');
+    guardar.type = 'button';
+    guardar.appendChild(icono(ICONO_CALENDARIO));
+    guardar.appendChild(document.createTextNode('Añadir al calendario'));
+    guardar.addEventListener('click', function () { descargarIcs(c.ics); });
+    tarjeta.appendChild(cuerpo);
+    tarjeta.appendChild(guardar);
+    lista.appendChild(tarjeta);
+    lista.scrollTop = lista.scrollHeight;
+  }
+
   function crearSesion() {
     return fetch('/api/web/sesion', { method: 'POST' }).then(function (r) {
       if (r.status === 429) throw new Error('Demasiadas conexiones nuevas. Inténtalo en unos minutos.');
@@ -280,6 +365,7 @@
     if (m.tipo === 'mensajes') {
       error.textContent = '';
       pintar(m.mensajes);
+      if (m.cita) pintarCita(m.cita);
       // Cada respuesta trae sus botones; si no trae ninguno (habla una persona), se quitan los anteriores.
       if (Array.isArray(m.botones)) pintarBotones(m.botones);
     } else if (m.tipo === 'error') {

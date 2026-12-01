@@ -83,13 +83,14 @@
       },
       "Cita": {
         "type": "object",
-        "required": ["id", "chat_id", "nombre", "servicio", "inicio", "texto"],
+        "required": ["id", "chat_id", "nombre", "servicio", "inicio", "fin", "texto"],
         "properties": {
           "id": { "type": "integer" },
           "chat_id": { "type": "integer", "format": "int64" },
           "nombre": { "type": "string" },
           "servicio": { "type": "string" },
           "inicio": { "type": "string", "format": "date-time" },
+          "fin": { "type": "string", "format": "date-time" },
           "texto": { "type": "string", "examples": ["Fisioterapia, jueves 19 de noviembre a las 16:45"] }
         }
       },

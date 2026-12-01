@@ -109,11 +109,43 @@ describe('agente de IA', () => {
     const r = await escribir(nucleo, 'Sí, resérvame la de las 9:45')
     assert.equal(r.salida!.texto, 'Hecho, te espero el lunes a las 09:45.')
     assert.equal(api.citasGuardadas[0]!.chat_id, 7)
+    assert.equal(r.salida!.cita?.id, api.citasGuardadas[0]!.id)
     // La segunda llamada al modelo lleva el resultado de la herramienta.
     const herramienta = modelo.recibidos[1]!.at(-1)!
     assert.equal(herramienta.role, 'tool')
     assert.match(herramienta.content, /"reservada":true/)
     assert.ok(api.tipos().includes('herramienta') && api.tipos().includes('respuesta_ia'))
+  })
+
+  it('si reserva y cancela esa cita en el mismo turno, no hay tarjeta; si luego reserva otra, sale la nueva', async () => {
+    const soloCancela = new ModeloSimulado([
+      llamada('reservar_cita', { servicio_id: 2, fecha: '2026-11-16', hora: '09:00' }),
+      llamada('cancelar_cita', { cita_id: 1 }),
+      texto('Cancelada.'),
+    ])
+    assert.equal((await escribir(crearNucleo(soloCancela).nucleo, 'Mejor no')).salida!.cita, undefined)
+
+    const cambia = new ModeloSimulado([
+      llamada('reservar_cita', { servicio_id: 2, fecha: '2026-11-16', hora: '09:00' }),
+      llamada('cancelar_cita', { cita_id: 1 }),
+      llamada('reservar_cita', { servicio_id: 2, fecha: '2026-11-16', hora: '09:45' }),
+      texto('Cambiada a las 09:45.'),
+    ])
+    const { nucleo, api } = crearNucleo(cambia)
+    const r = await escribir(nucleo, 'Mejor a las 9:45')
+    assert.equal(r.salida!.cita?.inicio, '2026-11-16T09:45:00Z')
+    assert.equal(api.citasGuardadas.length, 1)
+  })
+
+  it('cancelar otra cita no quita la tarjeta de la que acaba de reservar', async () => {
+    const api = new ApiFalsa()
+    await api.reservar(7, 1, '2026-11-16', '10:30')
+    const modelo = new ModeloSimulado([
+      llamada('reservar_cita', { servicio_id: 2, fecha: '2026-11-16', hora: '09:00' }),
+      llamada('cancelar_cita', { cita_id: 1 }),
+      texto('Hecho.'),
+    ])
+    assert.equal((await escribir(crearNucleo(modelo, api).nucleo, 'Cambia la de medicina por fisio')).salida!.cita?.id, 2)
   })
 
   it('el modelo no puede cancelar citas ajenas', async () => {
@@ -151,6 +183,7 @@ describe('agente de IA', () => {
     const { nucleo } = crearNucleo(modelo)
     const r = await escribir(nucleo, 'Sí, la de las 9')
     assert.match(r.salida!.texto, /^Hecho: cita reservada \(Medicina general/)
+    assert.equal(r.salida!.cita?.servicio, 'Medicina general')
   })
 
   it('no guarda las respuestas en bucle', async () => {

@@ -18,6 +18,20 @@
       "type": "array",
       "items": { "type": "array", "items": { "$ref": "#/$defs/boton" }, "maxItems": 4 }
     },
+    "tarjetaCita": {
+      "description": "Cita que se acaba de reservar. Solo llega junto a la confirmación, no en el historial.",
+      "type": "object",
+      "required": ["servicio", "inicio", "fin", "zona", "lugar", "ics"],
+      "additionalProperties": false,
+      "properties": {
+        "servicio": { "type": "string" },
+        "inicio": { "type": "string", "format": "date-time" },
+        "fin": { "type": "string", "format": "date-time" },
+        "zona": { "type": "string", "description": "Zona horaria IANA de la clínica, p. ej. «Europe/Madrid»: las horas se enseñan en ella." },
+        "lugar": { "type": "string" },
+        "ics": { "type": "string", "description": "Archivo de calendario (RFC 5545) de la cita, listo para descargar." }
+      }
+    },
     "mensaje": {
       "type": "object",
       "required": ["id", "autor", "texto", "fecha"],
@@ -62,7 +76,8 @@
           "properties": {
             "tipo": { "const": "mensajes" },
             "mensajes": { "type": "array", "items": { "$ref": "#/$defs/mensaje" } },
-            "botones": { "$ref": "#/$defs/botones" }
+            "botones": { "$ref": "#/$defs/botones" },
+            "cita": { "$ref": "#/$defs/tarjetaCita" }
           }
         },
         { "type": "object", "required": ["tipo"], "properties": { "tipo": { "const": "escribiendo" } } },

@@ -3,7 +3,7 @@
 // El modelo solo elige qué herramienta llamar y con qué datos. Quién es el paciente (chatId) lo pone el motor,
 // nunca el modelo: así un mensaje manipulado no puede consultar ni cancelar citas de otra persona.
 import { z } from 'zod'
-import { type Api, ErrorApi } from '../api.js'
+import { type Api, type Cita, ErrorApi } from '../api.js'
 import type { Consulta } from '../flujos/motor.js'
 import type { DefinicionHerramienta } from './modelo.js'
 
@@ -64,6 +64,8 @@ export interface ContextoHerramientas {
   traspaso: string | null
   /** Reservas y cancelaciones ya hechas: si la IA falla después, se le dicen igualmente al paciente. */
   hechas: string[]
+  /** La última cita reservada en este turno, para mostrarla como tarjeta. */
+  reservada?: Cita | null
   /** Lo último que la IA consultó en la agenda: el motor lo ofrece como botones junto a la respuesta. */
   consulta?: Consulta | null
 }
@@ -115,6 +117,7 @@ export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, 
         const a = leer(Argumentos.reservar_cita, args)
         const cita = await api.reservar(ctx.chatId, a.servicio_id, a.fecha, a.hora)
         ctx.hechas.push(`cita reservada (${cita.texto})`)
+        ctx.reservada = cita
         ctx.consulta = null
         return { reservada: true, cita_id: cita.id, cita: cita.texto }
       }
@@ -128,6 +131,7 @@ export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, 
         const cita = await api.cancelar(ctx.chatId, a.cita_id)
         ctx.hechas.push(`cita cancelada (${cita.texto})`)
         ctx.consulta = null
+        if (ctx.reservada?.id === a.cita_id) ctx.reservada = null
         return { cancelada: true }
       }
       case 'pasar_a_humano': {

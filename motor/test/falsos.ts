@@ -73,7 +73,8 @@ export class ApiFalsa {
     const servicio = SERVICIOS.find((s) => s.id === servicioId)!
     const cita = {
       id: this.citasGuardadas.length + 1, chat_id: chatId, nombre: 'Ana', servicio: servicio.nombre,
-      inicio: `${fecha}T${hora}:00Z`, texto: `${servicio.nombre}, lunes 16 de noviembre a las ${hora}`,
+      inicio: `${fecha}T${hora}:00Z`,
+      fin: new Date(Date.parse(`${fecha}T${hora}:00Z`) + servicio.minutos * 60_000).toISOString().replace('.000', ''), texto: `${servicio.nombre}, lunes 16 de noviembre a las ${hora}`,
     }
     this.citasGuardadas.push(cita)
     this.eventos.push({ tipo: 'cita_reservada', chatId, detalle: { cita_id: cita.id } })

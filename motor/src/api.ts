@@ -31,6 +31,7 @@ const Cita = z.object({
   nombre: z.string(),
   servicio: z.string(),
   inicio: z.string(),
+  fin: z.string(),
   texto: z.string(),
 })
 export type Servicio = z.infer<typeof Servicio>

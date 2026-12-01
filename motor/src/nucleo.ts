@@ -2,7 +2,7 @@
 //
 // Recibe una entrada (un texto o un botón) y devuelve qué responder. Telegram y el chat web son solo adaptadores.
 // No guarda nada por su cuenta: conversaciones, mensajes, citas y auditoría viven en la API de Laravel.
-import type { Api, Canal, Conversacion } from './api.js'
+import type { Api, Canal, Cita, Conversacion } from './api.js'
 import type { MotorFlujos } from './flujos/motor.js'
 import { contiene, LimitadorUso } from './guardarrailes.js'
 import { DEFINICIONES, ejecutar, type ContextoHerramientas } from './ia/herramientas.js'
@@ -86,6 +86,10 @@ export class Nucleo {
     }, 60_000).unref()
   }
 
+  get zonaHoraria(): string {
+    return this.ajustes.zonaHoraria
+  }
+
   get textos() {
     return this.flujos.flujo.textos
   }
@@ -147,7 +151,7 @@ export class Nucleo {
         return ya ? this.textos.yaTraspasada : this.textos.traspaso
       },
     })
-    return this.responder(chatId, salida.texto, salida.botones, traspasada)
+    return this.responder(chatId, salida.texto, salida.botones, traspasada, salida.cita)
   }
 
   /** Pasa la conversación a una persona y avisa al operador. Devuelve true si ya lo estaba. */
@@ -164,9 +168,9 @@ export class Nucleo {
     return r.ya_estaba
   }
 
-  private async responder(chatId: number, texto: string, botones: Boton[][] = [], traspasada = false): Promise<Respuesta> {
+  private async responder(chatId: number, texto: string, botones: Boton[][] = [], traspasada = false, cita?: Cita): Promise<Respuesta> {
     await this.api.guardarMensaje(chatId, 'bot', texto)
-    return { salida: { texto, botones }, traspasada }
+    return { salida: { texto, botones, ...(cita ? { cita } : {}) }, traspasada }
   }
 
   private async agente(conv: Conversacion, modelo: ModeloIA): Promise<Respuesta> {
@@ -176,7 +180,7 @@ export class Nucleo {
       { role: 'system', content: instrucciones(this.reloj(), this.ajustes.zonaHoraria) },
       ...historial.map((m) => ({ role: m.autor === 'usuario' ? ('user' as const) : ('assistant' as const), content: m.texto })),
     ]
-    const ctx: ContextoHerramientas = { chatId, traspaso: null, hechas: [], consulta: null }
+    const ctx: ContextoHerramientas = { chatId, traspaso: null, hechas: [], consulta: null, reservada: null }
     const inicio = performance.now()
     let rondas = 0
     let reintentos = 0
@@ -213,7 +217,7 @@ export class Nucleo {
       await this.api.evento('fallo_ia', chatId, { error, ms, rondas })
       this.alertar('fallo_ia', `⚠️ La IA ha fallado (${error}). El bot responde con el menú mientras tanto. Revisa los logs de Render y la clave de Groq.`)
       // Lo ya reservado o cancelado sigue hecho: se le dice al paciente.
-      if (ctx.hechas.length) return this.responder(chatId, `Hecho: ${ctx.hechas.join('; ')}.`, this.flujos.menu())
+      if (ctx.hechas.length) return this.responder(chatId, `Hecho: ${ctx.hechas.join('; ')}.`, this.flujos.menu(), false, ctx.reservada ?? undefined)
       return this.responder(chatId, this.textos.falloIa, this.flujos.menu())
     }
     await this.api.evento('respuesta_ia', chatId, { ms: Math.round(performance.now() - inicio), rondas, cortada: r.cortada, reintentos })
@@ -227,7 +231,7 @@ export class Nucleo {
     }
     const texto = limpiarRespuesta(r.texto, r.cortada) || 'Perdona, no he podido completar la petición. ¿Lo intentamos con el menú?'
     // Lo que la IA ha consultado se ofrece también como botones, que siguen por el flujo (con su paso de confirmar).
-    return this.responder(chatId, texto, await this.flujos.botonesDe(ctx.consulta ?? null, chatId))
+    return this.responder(chatId, texto, await this.flujos.botonesDe(ctx.consulta ?? null, chatId), false, ctx.reservada ?? undefined)
   }
 
   /** Avisa al operador de un problema del servicio, sin repetir el mismo aviso continuamente. En segundo plano. */
