@@ -14,7 +14,7 @@ servicios con responsabilidades claras y los une con contratos JSON.
                     │                         │  HTTP + JSON (contrato/openapi.json)  ▲                 │
                     │                         ▼                                        │ entregar         │
                     │   API · PHP + Laravel (solo 127.0.0.1)                           │                 │
-                    │    · agenda: servicios, huecos, reservas sin dobles, cancelaciones                │
+                    │    · agenda: servicios, huecos, reservas sin dobles, cambios, cancelaciones       │
                     │    · conversaciones, mensajes, auditoría y métricas                                │
                     │    · API del panel (clave), modo demo (token del chat) y API interna (motor)       │
                     │                         │                                                          │
@@ -29,7 +29,7 @@ servicios con responsabilidades claras y los une con contratos JSON.
 |---|---|---|
 | Canales | Telegram, chat web por websocket, avisos al panel en vivo | — |
 | Conversación | Flujos de botones, IA, guardarraíles, límites de uso | Guarda conversaciones y mensajes, modo bot/persona |
-| Agenda | Las herramientas de la IA y los botones la piden por HTTP | Reglas de horario, huecos, reservas y cancelaciones |
+| Agenda | Las herramientas de la IA y los botones la piden por HTTP | Reglas de horario, huecos, reservas, cambios y cancelaciones |
 | Datos | No tiene base de datos | Única dueña de la base de datos |
 | Panel | Sirve los archivos y avisa de cambios por websocket | Toda la API del panel y del modo demo |
 
@@ -60,9 +60,9 @@ que llega de fuera (Telegram, websocket, la API, el modelo de IA) se valida con 
 3. Guardarraíles, en este orden: límite de mensajes, longitud, urgencia (traspaso y 112), petición de una persona
    (traspaso), consejo médico (se rechaza).
 4. Si es una **acción** (botón), la resuelve el motor de flujos con `clinica.json`. Si es **texto**, la resuelve
-   el agente de IA, que puede llamar a las herramientas, que consultan la API (pasar a una persona lo resuelve el motor). Las que tocan una cita
-   (reservar, cambiar, cancelar) no escriben: comprueban los datos y devuelven el paso de confirmación del flujo,
-   así que la cita solo cambia cuando el paciente pulsa el botón.
+   el agente de IA, que puede llamar a las herramientas, que consultan la API (pasar a una persona lo resuelve el
+   motor). Las que tocan una cita (reservar, cambiar, cancelar) no escriben: comprueban los datos y devuelven el
+   paso de confirmación del flujo, así que la cita solo cambia cuando el paciente pulsa el botón.
 5. La respuesta es una **salida** común: `{ texto, botones: [[{ texto, accion }]] }`. El canal la pinta:
    en Telegram como teclado en línea; en la web, como botones dentro del chat.
 6. La API guarda la respuesta y, si hubo traspaso, el motor avisa al operador por Telegram.
