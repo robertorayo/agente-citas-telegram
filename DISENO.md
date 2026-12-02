@@ -145,4 +145,5 @@ visible que el centro es ficticio.
   versión anterior.
 - No: emojis en la interfaz ni movimiento en bucle (el botón flotante ya no late ni brilla).
 - No: el boceto 1 «Sol en el horizonte» (claro) ni el boceto B «Mostrador de la clínica» (frío, verde azulado).
-- [pendiente: el panel de recepción (`panel/`) sigue con la estética anterior y su propio favicon].
+- Sí: el panel de recepción (`panel/`) usa la misma paleta, fuentes, logo y favicon, sin cambiar su estructura. Las
+  cifras grandes van en Segoe UI y no en Georgia, porque Georgia dibuja el 0 como una o.
