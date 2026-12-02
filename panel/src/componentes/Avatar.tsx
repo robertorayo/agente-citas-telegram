@@ -1,12 +1,5 @@
-// Avatar con las iniciales y un degradado elegido a partir del nombre (siempre el mismo para la misma persona).
-const degradados = [
-  'from-coral to-rosa',
-  'from-rosa to-violeta',
-  'from-violeta to-cian',
-  'from-cian to-menta',
-  'from-ambar to-coral',
-  'from-menta to-cian',
-]
+// Avatar con las iniciales y un tono cálido elegido a partir del nombre (siempre el mismo para la misma persona).
+const tonos = ['bg-luz', 'bg-[#ead9c4]', 'bg-[#e4d3c0]', 'bg-[#efe3d3]']
 
 function iniciales(nombre: string) {
   // Array.from separa por caracteres reales, así un emoji al principio del nombre no se parte por la mitad.
@@ -18,18 +11,18 @@ function iniciales(nombre: string) {
 function indice(nombre: string) {
   let h = 0
   for (const c of nombre) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return h % degradados.length
+  return h % tonos.length
 }
 
 export function Avatar({ nombre, enEspera = false }: { nombre: string; enEspera?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`relative grid size-10 shrink-0 place-items-center rounded-2xl bg-linear-to-br text-sm font-bold text-white ${degradados[indice(nombre)]}`}
+      className={`relative grid size-10 shrink-0 place-items-center rounded-[10px] text-sm font-medium text-tinta ${tonos[indice(nombre)]}`}
     >
       {iniciales(nombre)}
       {enEspera && (
-        <span className="absolute -top-0.5 -right-0.5 size-3 animate-latido rounded-full border-2 border-white bg-ambar text-ambar" />
+        <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-tarjeta bg-acento" />
       )}
     </span>
   )

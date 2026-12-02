@@ -22,12 +22,12 @@ const nombresHerramienta: Record<string, string> = {
 const ms = (v: number | null) => (v === null ? '—' : v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${v} ms`)
 const pct = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(1)} %`)
 
-// Acento de color de cada grupo de cifras.
+// Color de cada grupo de cifras: neutros cálidos, y el terracota solo para lo que pide atención.
 const acentos = {
-  rosa: 'from-rosa to-violeta',
-  ambar: 'from-ambar to-coral',
-  cian: 'from-cian to-menta',
-  violeta: 'from-violeta to-cian',
+  actividad: 'bg-noche',
+  citas: 'bg-texto-2',
+  ia: 'bg-[#cbbca9]',
+  atencion: 'bg-acento',
 } as const
 type Acento = keyof typeof acentos
 
@@ -44,17 +44,15 @@ function Panel({ horas, alCambiar }: { horas: number; alCambiar: (h: number) => 
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold tracking-tight">
-          Métricas del <span className="text-alba">servicio</span>
-        </h2>
-        <div className="vidrio flex gap-1 rounded-full p-1" role="group" aria-label="Periodo">
+        <h2 className="font-serif text-2xl">Métricas del servicio</h2>
+        <div className="caja flex gap-1 rounded-[10px] p-1" role="group" aria-label="Periodo">
           {periodos.map(([valor, texto]) => (
             <button
               key={valor}
               aria-pressed={horas === valor}
               onClick={() => alCambiar(valor)}
-              className={`rounded-full px-3.5 py-1 text-sm font-semibold transition duration-300 ${
-                horas === valor ? 'bg-tinta text-white' : 'text-slate-600 hover:text-tinta'
+              className={`rounded-md px-3.5 py-1 text-sm transition-colors duration-300 ${
+                horas === valor ? 'bg-noche text-sobre-noche' : 'text-texto-2 hover:text-tinta'
               }`}
             >
               {texto}
@@ -62,50 +60,50 @@ function Panel({ horas, alCambiar }: { horas: number; alCambiar: (h: number) => 
           ))}
         </div>
       </div>
-      {error && <p className="text-sm text-rose-600" role="alert">{error.message}</p>}
+      {error && <p className="text-sm text-acento-hover" role="alert">{error.message}</p>}
 
-      <Grupo titulo="Actividad" acento="rosa">
-        <Dato titulo="Conversaciones activas" valor={m?.conversaciones_activas} acento="rosa" i={0} />
-        <Dato titulo="Conversaciones nuevas" valor={m?.conversaciones_nuevas} acento="rosa" i={1} />
-        <Dato titulo="Mensajes de usuarios" valor={m?.mensajes_de_usuarios} acento="rosa" i={2} />
+      <Grupo titulo="Actividad" acento="actividad">
+        <Dato titulo="Conversaciones activas" valor={m?.conversaciones_activas} acento="actividad" i={0} />
+        <Dato titulo="Conversaciones nuevas" valor={m?.conversaciones_nuevas} acento="actividad" i={1} />
+        <Dato titulo="Mensajes de usuarios" valor={m?.mensajes_de_usuarios} acento="actividad" i={2} />
         <Dato
           titulo="Por canal"
           valor={m ? `${m.por_canal.telegram ?? 0} Telegram · ${m.por_canal.web ?? 0} web` : undefined}
-          acento="rosa"
+          acento="actividad"
           i={3}
           pequeno
         />
       </Grupo>
 
-      <Grupo titulo="Citas y traspasos" acento="cian">
-        <Dato titulo="Citas reservadas" valor={m?.citas_reservadas} acento="cian" i={0} />
-        <Dato titulo="Citas canceladas" valor={m?.citas_canceladas} acento="cian" i={1} />
-        <Dato titulo="Pasadas a una persona" valor={m?.traspasos} acento="ambar" i={2} />
-        <Dato titulo="Mensajes de operador" valor={m?.mensajes_de_operador} acento="ambar" i={3} />
+      <Grupo titulo="Citas y traspasos" acento="citas">
+        <Dato titulo="Citas reservadas" valor={m?.citas_reservadas} acento="citas" i={0} />
+        <Dato titulo="Citas canceladas" valor={m?.citas_canceladas} acento="citas" i={1} />
+        <Dato titulo="Pasadas a una persona" valor={m?.traspasos} acento="citas" i={2} />
+        <Dato titulo="Mensajes de operador" valor={m?.mensajes_de_operador} acento="citas" i={3} />
       </Grupo>
 
-      <Grupo titulo="Inteligencia artificial" acento="violeta">
-        <Dato titulo="Respuestas" valor={m?.ia.respuestas} acento="violeta" i={0} />
+      <Grupo titulo="Inteligencia artificial" acento="ia">
+        <Dato titulo="Respuestas" valor={m?.ia.respuestas} acento="ia" i={0} />
         <Dato
           titulo="Tasa de fallo"
           valor={m ? pct(m.ia.tasa_de_fallo) : undefined}
-          acento={m && m.ia.fallos > 0 ? 'ambar' : 'violeta'}
+          acento={m && m.ia.fallos > 0 ? 'atencion' : 'ia'}
           alerta={Boolean(m && m.ia.fallos > 0)}
           i={1}
         />
-        <Dato titulo="Tiempo medio" valor={m ? ms(m.ia.ms_media) : undefined} acento="violeta" i={2} />
-        <Dato titulo="Tiempo p95" valor={m ? ms(m.ia.ms_p95) : undefined} acento="violeta" i={3} />
+        <Dato titulo="Tiempo medio" valor={m ? ms(m.ia.ms_media) : undefined} acento="ia" i={2} />
+        <Dato titulo="Tiempo p95" valor={m ? ms(m.ia.ms_p95) : undefined} acento="ia" i={3} />
       </Grupo>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Lista
           titulo="Herramientas usadas por la IA"
-          acento="violeta"
+          acento="ia"
           filas={m ? Object.entries(m.ia.herramientas).map(([k, v]) => [nombresHerramienta[k] ?? k, v]) : null}
         />
         <Lista
           titulo="Guardarraíles"
-          acento="ambar"
+          acento="atencion"
           filas={
             m
               ? [
@@ -119,7 +117,7 @@ function Panel({ horas, alCambiar }: { horas: number; alCambiar: (h: number) => 
         />
       </div>
       {m?.eventos_truncados && (
-        <p className="text-xs text-slate-500">Hay muchos eventos en este periodo: las cifras cuentan los más recientes.</p>
+        <p className="text-xs text-texto-2">Hay muchos eventos en este periodo: las cifras cuentan los más recientes.</p>
       )}
     </section>
   )
@@ -128,8 +126,8 @@ function Panel({ horas, alCambiar }: { horas: number; alCambiar: (h: number) => 
 function Grupo({ titulo, acento, children }: { titulo: string; acento: Acento; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2.5 flex items-center gap-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
-        <span className={`h-1.5 w-5 rounded-full bg-linear-to-r ${acentos[acento]}`} />
+      <h3 className="mb-2.5 flex items-center gap-2 text-sm text-texto-2">
+        <span className={`h-1.5 w-5 rounded-full ${acentos[acento]}`} />
         {titulo}
       </h3>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
@@ -151,17 +149,17 @@ function Dato({ titulo, valor, acento, i, alerta, pequeno }: PropsDato) {
   const mostrado = typeof valor === 'number' ? numero : valor
   return (
     <div
-      className={`vidrio group relative animate-brotar overflow-hidden rounded-2xl p-4 transition duration-500 ease-suave hover:-translate-y-1 ${
-        alerta ? 'ring-2 ring-ambar/60' : ''
+      className={`caja relative animate-brotar overflow-hidden rounded-2xl p-4 ${
+        alerta ? 'ring-2 ring-acento' : ''
       }`}
       style={{ animationDelay: `${i * 60}ms` }}
     >
       <span
         aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-1 origin-left bg-linear-to-r ${acentos[acento]} transition-transform duration-500 ease-suave group-hover:scale-y-150`}
+        className={`absolute inset-x-0 top-0 h-1 ${acentos[acento]}`}
       />
-      <p className="text-sm font-medium text-slate-500">{titulo}</p>
-      <p className={`mt-1 font-extrabold tracking-tight tabular-nums ${pequeno ? 'text-lg leading-8' : 'text-3xl'}`}>
+      <p className="text-sm text-texto-2">{titulo}</p>
+      <p className={`mt-1 font-medium tabular-nums ${pequeno ? 'text-lg leading-9' : 'text-3xl'}`}>
         {mostrado ?? '—'}
       </p>
     </div>
@@ -171,17 +169,17 @@ function Dato({ titulo, valor, acento, i, alerta, pequeno }: PropsDato) {
 function Lista({ titulo, acento, filas }: { titulo: string; acento: Acento; filas: [string, number][] | null }) {
   const maximo = Math.max(1, ...(filas ?? []).map(([, v]) => v))
   return (
-    <div className="vidrio rounded-2xl p-5">
-      <h3 className="mb-4 font-bold">{titulo}</h3>
-      {filas?.length === 0 && <p className="text-sm text-slate-400">Sin datos en este periodo.</p>}
+    <div className="caja rounded-2xl p-5">
+      <h3 className="mb-4 font-serif text-lg">{titulo}</h3>
+      {filas?.length === 0 && <p className="text-sm text-texto-3">Sin datos en este periodo.</p>}
       <ul className="flex flex-col gap-3 text-sm">
         {filas?.map(([nombre, valor], i) => (
           <li key={nombre} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5">
-            <span className="font-medium">{nombre}</span>
-            <span className="font-bold text-slate-600 tabular-nums">{valor}</span>
-            <span className="col-span-2 h-2 overflow-hidden rounded-full bg-slate-100">
+            <span>{nombre}</span>
+            <span className="font-mono text-texto-2">{valor}</span>
+            <span className="col-span-2 h-2 overflow-hidden rounded-full bg-luz">
               <span
-                className={`block h-2 origin-left animate-crecer rounded-full bg-linear-to-r ${acentos[acento]} transition-[width] duration-700 ease-suave`}
+                className={`block h-2 origin-left animate-crecer rounded-full ${acentos[acento]} transition-[width] duration-700 ease-suave`}
                 style={{ width: `${(valor / maximo) * 100}%`, animationDelay: `${i * 80}ms` }}
               />
             </span>

@@ -1,70 +1,55 @@
 @import "tailwindcss";
 
+/* La misma paleta y las mismas fuentes que la web de la clínica (DISENO.md). */
 @theme {
   --font-sans: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --color-tinta: #1a1433;
-  --color-coral: #ff6b5b;
-  --color-rosa: #ff3d8b;
-  --color-violeta: #7c4dff;
-  --color-cian: #00c2d1;
-  --color-ambar: #ffb020;
-  --color-menta: #10c98f;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --color-noche: #1d1915;
+  --color-luz: #f3e6d6;
+  --color-papel: #f8f3ea;
+  --color-tarjeta: #fffdf9;
+  --color-tinta: #1f1b16;
+  --color-texto-2: #5e554a;
+  --color-texto-3: #6f665a;
+  --color-sobre-noche: #f3ede4;
+  --color-sobre-noche-2: #c9c0b3;
+  --color-linea: #e9e1d6;
+  --color-acento: #c4432b;
+  --color-acento-hover: #a8361f;
+  --color-sol: #f6b66c;
+  --color-ok: #16a34a;
+  --color-ok-sobre-noche: #4ade80;
   --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --animate-brotar: brotar 0.45s var(--ease-suave) both;
-  --animate-aurora: aurora 20s ease-in-out infinite alternate;
-  --animate-latido: latido 2s ease-out infinite;
+  --animate-brotar: brotar 0.5s var(--ease-suave) both;
   --animate-crecer: crecer 0.9s var(--ease-suave) both;
-  --animate-brillo: brillo 6s ease-in-out infinite alternate;
 
   @keyframes brotar {
-    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
-  }
-  @keyframes aurora {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(80px, -50px) scale(1.2); }
-  }
-  @keyframes latido {
-    0% { box-shadow: 0 0 0 0 currentColor; }
-    100% { box-shadow: 0 0 0 7px transparent; }
   }
   @keyframes crecer {
     from { transform: scaleX(0); }
     to { transform: scaleX(1); }
   }
-  @keyframes brillo {
-    from { background-position: 0% 50%; }
-    to { background-position: 100% 50%; }
-  }
 }
 
-/* Degradado de la marca («alba»): coral → rosa → violeta. */
-@utility bg-alba {
-  background-image: linear-gradient(120deg, var(--color-coral), var(--color-rosa) 45%, var(--color-violeta));
-  background-size: 180% 100%;
-}
-@utility text-alba {
-  background-image: linear-gradient(120deg, var(--color-coral), var(--color-rosa) 45%, var(--color-violeta));
-  background-clip: text;
-  color: transparent;
-}
-/* Tarjeta de cristal sobre el fondo de colores. */
-@utility vidrio {
-  background-color: rgb(255 255 255 / 0.8);
-  backdrop-filter: blur(16px) saturate(1.4);
+/* Superficie de tarjeta, como las de la web: papel claro, línea fina y sombra suave. */
+@utility caja {
+  background-color: var(--color-tarjeta);
   /* Va en --tw-shadow para que los anillos de Tailwind (ring-*) se sumen a la sombra en vez de sustituirla. */
-  --tw-shadow: 0 0 0 1px rgb(26 20 51 / 0.06), 0 18px 40px -28px rgb(26 20 51 / 0.45);
+  --tw-shadow: 0 0 0 1px rgb(31 27 22 / 0.09), 0 8px 24px rgb(31 27 22 / 0.06);
   box-shadow:
     var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
     var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 body {
-  @apply bg-[#f7f4ff] text-tinta antialiased;
+  @apply bg-papel text-tinta antialiased;
 }
 
-/* Quien pide menos movimiento no ve animaciones de entrada ni bucles. */
+/* Quien pide menos movimiento no ve animaciones de entrada. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
