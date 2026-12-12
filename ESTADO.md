@@ -2,6 +2,10 @@
 
 ## Pendientes
 
+### CI de develop en rojo
+- [ ] Commit y push de `api/composer.lock` (Laravel 13.46, Guzzle 8.7, CommonMark 2.10.12, Carbon 3.15.2): `composer audit` fallaba en el CI por avisos de seguridad publicados entre el 24 de noviembre y el 2 de diciembre. En local, audit sin avisos, Pest y Pint en verde; falta ver PostgreSQL en el CI.
+- [ ] Las mismas versiones vulnerables están en `main` (producción): se arreglan al fusionar.
+
 ### Paquete A: canal de Telegram (hecho)
 
 - [x] Respuesta `noDisponible` cuando falla el procesamiento.
@@ -24,7 +28,7 @@
 - [ ] **La urgencia, antes que los límites:** en `nucleo.ts` el limitador y la longitud se comprueban antes que la urgencia, así que un mensaje largo o tras superar el límite recibe «largo» o «límite» en vez del aviso del 112.
 - [ ] **`sin_cita` en la API sin comprobar el dueño:** `huecos` acepta cualquier id; el motor siempre pasa uno propio, pero la API podría exigir que la cita sea de ese chat (defensa en profundidad).
 
-### Paquete C: recordatorios (hecho, pendiente de commit)
+### Paquete C: recordatorios (hecho)
 
 - [x] Recordatorio por Telegram cuando faltan 24 h o menos, con «Sí, allí estaré», «Cambiar día u hora» y «Cancelar cita».
 - [ ] **Al fusionar a `main`, Render aplica la migración `recordatorio_pendiente` en Neon** (`arrancar.sh` ejecuta `migrate --force`). Añade una columna booleana con valor por defecto; las citas existentes quedan sin recordatorio.
