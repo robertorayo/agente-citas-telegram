@@ -22,7 +22,7 @@
       "additionalProperties": { "$ref": "#/$defs/texto" }
     },
     "guardarrailes": {
-      "description": "Palabras o expresiones que activan cada regla. Se comparan en minúsculas y sin tildes.",
+      "description": "Palabras o expresiones que activan cada regla. Se comparan en minúsculas y sin tildes, y tienen que empezar donde empieza una palabra del mensaje (pueden seguir: «urgencia» encuentra «urgencias»).",
       "type": "object",
       "required": ["urgencia", "humano", "consejoMedico"],
       "additionalProperties": false,

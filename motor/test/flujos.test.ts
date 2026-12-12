@@ -102,12 +102,68 @@ describe('recorrido de reserva con botones', () => {
     await api.conversacion(7, 'Ana', 'telegram')
     await api.reservar(7, 1, '2026-11-16', '09:00')
     let s = await pulsar(nucleo, 'mis_citas')
-    assert.equal(s.texto, 'Tus citas pendientes:\n• Medicina general, lunes 16 de noviembre a las 09:00')
+    assert.equal(s.texto, 'Tus citas pendientes:\n• Medicina general, lunes 16 de noviembre a las 09:00\n\nElige una para cambiarla o cancelarla.')
     s = await pulsar(nucleo, s.botones[0]![0]!.accion)
+    s = await pulsar(nucleo, s.botones.flat().find((b) => b.texto === 'Cancelar cita')!.accion)
     assert.match(s.texto, /¿Seguro que quieres cancelar/)
     s = await pulsar(nucleo, s.botones[0]![0]!.accion)
     assert.equal(s.texto, 'Cita cancelada.')
     assert.equal((await pulsar(nucleo, 'mis_citas')).texto, 'No tienes citas pendientes.')
+  })
+
+  it('cambia una cita de día u hora solo con botones (sin IA)', async () => {
+    const { nucleo, api } = crearNucleo()
+    await api.conversacion(7, 'Ana', 'telegram')
+    await api.reservar(7, 1, '2026-11-16', '09:00')
+    let s = await pulsar(nucleo, 'mis_citas')
+    const cita = s.botones[0]![0]!
+    assert.equal(cita.texto, 'Medicina general, lunes 16 de noviembre a las 09:00')
+    assert.equal(cita.accion, 'cita:c1')
+
+    s = await pulsar(nucleo, cita.accion)
+    assert.equal(s.texto, 'Medicina general, lunes 16 de noviembre a las 09:00. ¿Qué quieres hacer?')
+    assert.deepEqual(s.botones[0]!.map((b) => [b.texto, b.accion]), [['Cambiar día u hora', 'cambio_dias:c1'], ['Cancelar cita', 'anular:c1']])
+
+    s = await pulsar(nucleo, 'cambio_dias:c1')
+    assert.equal(s.texto, '¿A qué día cambio tu cita de Medicina general, lunes 16 de noviembre a las 09:00?')
+    assert.equal(s.botones[0]![0]!.accion, 'cambio_horas:d20261116.c1')
+
+    s = await pulsar(nucleo, 'cambio_horas:d20261116.c1')
+    assert.equal(s.texto, 'Horas libres el lunes 16 de noviembre:')
+    assert.equal(api.sinCita, 1, 'la propia cita no cuenta como ocupada')
+    const hora = s.botones.flat().find((b) => b.texto === '09:45')!
+    assert.equal(hora.accion, 'confirmar_cambio:d20261116.h0945.c1')
+
+    s = await pulsar(nucleo, hora.accion)
+    assert.equal(s.texto, '¿Cambio tu cita de Medicina general, lunes 16 de noviembre a las 09:00 al lunes 16 de noviembre a las 09:45?')
+    s = await pulsar(nucleo, s.botones[0]!.find((b) => b.texto === 'Confirmar cambio')!.accion)
+    assert.equal(s.texto, 'Cita cambiada: Medicina general, lunes 16 de noviembre a las 09:45.')
+    assert.equal(api.citasGuardadas.length, 1)
+    assert.equal(s.cita?.id, 1, 'la tarjeta conserva la misma cita')
+  })
+
+  it('al volver a «Mis citas» con una cita que ya no existe, muestra la lista', async () => {
+    const { nucleo } = crearNucleo()
+    // P. ej., la cita se canceló desde el chat web y el paciente pulsa «« Atrás» en Telegram.
+    assert.equal((await pulsar(nucleo, 'mis_citas:c1')).texto, 'No tienes citas pendientes.')
+  })
+
+  it('al cambiar una cita, los días y las horas son del servicio de la cita aunque el botón traiga otro', async () => {
+    const { nucleo, api } = crearNucleo()
+    await api.reservar(7, 1, '2026-11-16', '09:00')
+    let servicioPedido: number | undefined
+    const diasLibres = api.diasLibres.bind(api)
+    api.diasLibres = async (s: number) => ((servicioPedido = s), diasLibres(s))
+    await pulsar(nucleo, 'cambio_dias:s2.c1')
+    assert.equal(servicioPedido, 1)
+  })
+
+  it('no deja ver ni cambiar con botones la cita de otro paciente', async () => {
+    const { nucleo, api } = crearNucleo()
+    await api.reservar(99, 1, '2026-11-16', '09:00') // de otra persona
+    for (const accion of ['cita:c1', 'cambio_dias:c1', 'cambio_horas:d20261116.c1']) {
+      assert.equal((await pulsar(nucleo, accion)).texto, 'No encuentro esa cita entre tus citas pendientes.', accion)
+    }
   })
 
   it('no deja cancelar la cita de otro paciente', async () => {

@@ -18,7 +18,8 @@
   "guardarrailes": {
     "urgencia": [
       "urgencia", "emergencia", "infarto", "no puedo respirar", "me ahogo", "dolor en el pecho",
-      "desmayo", "inconsciente", "sangra mucho", "hemorragia", "suicid", "quitarme la vida"
+      "desmay", "inconsciente", "sin conocimiento", "no respira", "falta el aire", "dolor de pecho",
+      "sangra mucho", "sangro mucho", "hemorragia", "suicid", "quitarme la vida"
     ],
     "humano": [
       "hablar con una persona", "hablar con alguien", "persona real", "con un humano", "operador",
@@ -75,11 +76,34 @@
       "menu": true
     },
     "mis_citas": {
-      "texto": "Tus citas pendientes:\n{citas}",
+      "texto": "Tus citas pendientes:\n{citas}\n\nElige una para cambiarla o cancelarla.",
       "siVacio": "No tienes citas pendientes.",
-      "opciones": { "de": "mis_citas", "texto": "Cancelar: {cita}", "ir": "anular", "guardar": "cita" },
+      "opciones": { "de": "mis_citas", "texto": "{cita}", "ir": "cita", "guardar": "cita" },
       "columnas": 1,
       "volver": "menu"
+    },
+    "cita": {
+      "texto": "{cita}. ¿Qué quieres hacer?",
+      "botones": [
+        { "texto": "Cambiar día u hora", "ir": "cambio_dias" },
+        { "texto": "Cancelar cita", "ir": "anular" }
+      ],
+      "columnas": 2,
+      "volver": "mis_citas"
+    },
+    "cambio_dias": {
+      "texto": "¿A qué día cambio tu cita de {cita}?",
+      "siVacio": "No quedan huecos para cambiar esa cita en los próximos días.",
+      "opciones": { "de": "dias_libres", "texto": "{texto}", "ir": "cambio_horas", "guardar": "dia" },
+      "columnas": 2,
+      "volver": "cita"
+    },
+    "cambio_horas": {
+      "texto": "Horas libres el {dia}:",
+      "siVacio": "El {dia} ya no quedan huecos.",
+      "opciones": { "de": "huecos", "texto": "{hora}", "ir": "confirmar_cambio", "guardar": "hora" },
+      "columnas": 4,
+      "volver": "cambio_dias"
     },
     "confirmar_cambio": {
       "texto": "¿Cambio tu cita de {cita} al {dia} a las {hora}?",

@@ -6,9 +6,16 @@ export function normalizar(texto: string): string {
   return texto.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 }
 
+const escaparRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * La clave tiene que empezar donde empieza una palabra («porque tomo» no es «que tomo»), pero puede seguir: así
+ * «urgencia» también encuentra «urgencias» y «suicid», «suicidarme». Las negaciones no se interpretan a propósito:
+ * en una urgencia, avisar de más es mejor que callar («no puedo respirar» empieza por «no»).
+ */
 export function contiene(texto: string, claves: readonly string[]): boolean {
   const t = normalizar(texto)
-  return claves.some((c) => t.includes(normalizar(c)))
+  return claves.some((c) => new RegExp(`(?:^|[^a-z0-9])${escaparRegex(normalizar(c))}`).test(t))
 }
 
 /**

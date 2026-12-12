@@ -114,7 +114,11 @@ export class MotorFlujos {
     return id && codificar(id)
   }
 
-  /** El paso sin operación propia que muestra esa lista, o cuyos botones llevan a esa operación (el de confirmarla). */
+  /**
+   * El paso sin operación propia que muestra esa lista, o cuyos botones llevan a esa operación (el de confirmarla).
+   * Con varios pasos de la misma lista («dias» y «cambio_dias») gana el primero de clinica.json: el de reservar va
+   * antes a propósito, porque las consultas de la IA no llevan cita.
+   */
   private pasoDe(consulta: Consulta): Paso | undefined {
     const pasos = Object.values(this.flujo.pasos)
     if ('de' in consulta) return pasos.find((p) => p.opciones?.de === consulta.de && !p.hacer)
@@ -169,10 +173,14 @@ export class MotorFlujos {
     }
     if (datos.d) vars.dia = fechaLegible(datos.d)
     if (datos.h) vars.hora = isoHora(datos.h)
-    if (datos.c !== undefined && paso.hacer !== 'cancelar') {
+    // Al cambiar una cita, el servicio de los días y las horas es el de la cita (los botones no lo llevan).
+    // La lista de citas no la necesita: si «« Atrás» trae una cita ya cancelada desde otro canal, se muestra la lista.
+    let servicioCita: number | undefined
+    if (datos.c !== undefined && paso.hacer !== 'cancelar' && paso.opciones?.de !== 'mis_citas') {
       const cita = (await this.api.citas(ctx.chatId)).find((x) => x.id === datos.c)
       if (!cita) return { texto: 'No encuentro esa cita entre tus citas pendientes.', botones: this.menu() }
       vars.cita = cita.texto
+      servicioCita = cita.servicio_id
     }
 
     // 1) La operación del paso, si tiene.
@@ -204,7 +212,7 @@ export class MotorFlujos {
     // 2) Las opciones que salen de la agenda (servicios, días, horas o citas).
     const botones: Boton[] = []
     if (paso.opciones) {
-      const elementos = await this.elementos(paso.opciones.de, datos, ctx.chatId)
+      const elementos = await this.elementos(paso.opciones.de, datos, ctx.chatId, servicioCita ?? datos.s)
       if (paso.opciones.de === 'mis_citas') vars.citas = elementos.map((e) => `• ${e.vars.cita}`).join('\n')
       if (elementos.length === 0 && paso.siVacio) texto = paso.siVacio
       const clave = { servicio: 's', dia: 'd', hora: 'h', cita: 'c' }[paso.opciones.guardar] as keyof Datos
@@ -229,19 +237,21 @@ export class MotorFlujos {
     return { texto: rellenar(texto, vars), botones: filas.filter((f) => f.length > 0), ...(reservada ? { cita: reservada } : {}) }
   }
 
-  private async elementos(de: NonNullable<Paso['opciones']>['de'], datos: Datos, chatId: number): Promise<Elemento[]> {
+  private async elementos(de: NonNullable<Paso['opciones']>['de'], datos: Datos, chatId: number, servicio: number | undefined): Promise<Elemento[]> {
     switch (de) {
       case 'servicios':
         return (await this.api.servicios()).map((s) => ({ vars: { nombre: s.nombre, minutos: s.minutos }, valor: s.id }))
       case 'dias_libres':
-        if (datos.s === undefined) return []
-        return (await this.api.diasLibres(datos.s)).map((d) => ({
+        if (servicio === undefined) return []
+        return (await this.api.diasLibres(servicio)).map((d) => ({
           vars: { texto: d.texto.charAt(0).toUpperCase() + d.texto.slice(1) },
           valor: d.fecha.replaceAll('-', ''),
         }))
       case 'huecos':
-        if (datos.s === undefined || !datos.d) return []
-        return (await this.api.huecos(datos.s, isoDia(datos.d))).horas.map((h) => ({ vars: { hora: h }, valor: h.replace(':', '') }))
+        if (servicio === undefined || !datos.d) return []
+        // La cita que se está cambiando no cuenta como ocupada: se puede mover a una hora que se solape con ella
+        // (en los días que ofrece la lista: dias-libres de la API no admite sin_cita).
+        return (await this.api.huecos(servicio, isoDia(datos.d), datos.c)).horas.map((h) => ({ vars: { hora: h }, valor: h.replace(':', '') }))
       case 'mis_citas':
         return (await this.api.citas(chatId)).map((c) => ({ vars: { cita: c.texto }, valor: c.id }))
     }

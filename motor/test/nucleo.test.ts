@@ -13,6 +13,36 @@ describe('guardarraíles', () => {
     assert.ok(contiene('Necesito hablar con RECEPCIÓN', ['hablar con recepcion']))
   })
 
+  it('pedir un análisis de sangre o hablar de un dolor leve no es una urgencia', () => {
+    const urgencia = crearNucleo().flujos.flujo.guardarrailes.urgencia
+    for (const t of ['Quiero cita para un análisis de sangre', 'Me duele un poco la espalda', 'Necesito aire acondicionado en la sala']) {
+      assert.ok(!contiene(t, urgencia), t)
+    }
+  })
+
+  it('una clave tiene que empezar donde empieza una palabra', () => {
+    // Dentro de otra palabra no cuenta: «porque tomo» no es «que tomo», ni «cooperador» es «operador».
+    assert.ok(!contiene('No puedo ir porque tomo un vuelo', ['que tomo']))
+    assert.ok(!contiene('Aunque tomo el bus, llego a las 10', ['que tomo']))
+    assert.ok(!contiene('Soy cooperador de la asociación', ['operador']))
+    // Al principio, tras un espacio o tras un signo, sí.
+    assert.ok(contiene('que tomo para el dolor', ['que tomo']))
+    assert.ok(contiene('¿Qué tomo para el dolor?', ['que tomo']))
+    assert.ok(contiene('Quiero un operador', ['operador']))
+    assert.ok(contiene('(operador)', ['operador']))
+  })
+
+  it('las urgencias se siguen detectando con plurales, conjugaciones y negaciones', () => {
+    // Más vale avisar del 112 de más que de menos: la clave puede seguir (plural, «suicid…») y no se interpretan
+    // negaciones, porque «no puedo respirar» es justo una de las urgencias.
+    const urgencia = crearNucleo().flujos.flujo.guardarrailes.urgencia
+    for (const t of ['Voy a urgencias', 'tengo ideas de suicidio', 'pienso en suicidarme', 'NO PUEDO RESPIRAR', 'Me duele el pecho, ¿es una emergencia?', 'no es una urgencia pero...',
+      'Mi madre se ha desmayado', 'me desmayé en la ducha', 'está sin conocimiento', 'mi padre no respira', 'me falta el aire',
+      'tengo dolor de pecho', 'sangro mucho por la nariz']) {
+      assert.ok(contiene(t, urgencia), t)
+    }
+  })
+
   it('el limitador cuenta por clave y olvida lo antiguo', () => {
     const l = new LimitadorUso(2, 10)
     assert.ok(l.permitir(1, 0) && l.permitir(1, 1))
@@ -280,12 +310,12 @@ describe('agente de IA', () => {
       assert.deepEqual(acciones(r).slice(0, 2), ['horas:s2.d20261116', 'horas:s2.d20261117'])
     })
 
-    it('las citas consultadas se pueden cancelar con su botón', async () => {
+    it('las citas consultadas se pueden abrir con su botón para cambiarlas o cancelarlas', async () => {
       const api = new ApiFalsa()
       await api.reservar(7, 1, '2026-11-16', '09:00')
       const modelo = new ModeloSimulado([llamada('mis_citas'), texto('Tienes una cita el lunes a las 09:00.')])
       const r = await escribir(crearNucleo(modelo, api).nucleo, '¿Qué citas tengo?')
-      assert.equal(acciones(r)[0], 'anular:c1')
+      assert.equal(acciones(r)[0], 'cita:c1')
     })
 
     it('sin consulta ofrece el menú, y si propone reservar, el botón de confirmar en vez de las horas', async () => {
