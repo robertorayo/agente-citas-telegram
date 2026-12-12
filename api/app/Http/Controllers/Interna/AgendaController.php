@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Interna;
 use App\Dominio\Agenda;
 use App\Dominio\ErrorAgenda;
 use App\Dominio\Fechas;
+use App\Dominio\Recordatorios;
 use App\Http\Controllers\Controller;
 use App\Models\Cita;
 use App\Models\Conversacion;
@@ -19,7 +20,7 @@ use Illuminate\Http\Request;
  */
 class AgendaController extends Controller
 {
-    public function __construct(private Agenda $agenda) {}
+    public function __construct(private Agenda $agenda, private Recordatorios $recordatorios) {}
 
     public function servicios(): JsonResponse
     {
@@ -80,6 +81,27 @@ class AgendaController extends Controller
     public function cancelar(int $chat_id, int $cita_id): JsonResponse
     {
         return response()->json($this->agenda->cancelar($chat_id, $cita_id, CarbonImmutable::now())->aJson());
+    }
+
+    /** Recordatorios que el motor tiene que enviar ahora. */
+    public function recordatorios(): JsonResponse
+    {
+        return response()->json($this->recordatorios->pendientes(CarbonImmutable::now())->map(fn (Cita $c) => $c->aJson()));
+    }
+
+    /** El motor apunta si el recordatorio de una cita se ha enviado o no se ha podido entregar. */
+    public function marcarRecordatorio(Request $request, int $chat_id, int $cita_id): JsonResponse
+    {
+        $datos = $request->validate([
+            'enviado' => ['required', 'boolean'],
+            // El formato exacto con el que la API da la cita (toIso8601ZuluString), no cualquier cosa que PHP entienda.
+            'inicio' => ['required', 'date_format:Y-m-d\TH:i:s\Z'],
+            'texto' => ['required_if_accepted:enviado', 'nullable', 'string', 'max:4000'],
+        ]);
+        $inicio = CarbonImmutable::parse($datos['inicio']);
+        $this->recordatorios->marcar($chat_id, $cita_id, $inicio, $request->boolean('enviado'), $datos['texto'] ?? null);
+
+        return response()->json(['ok' => true]);
     }
 
     /** @return array{fecha: string, texto: string} */

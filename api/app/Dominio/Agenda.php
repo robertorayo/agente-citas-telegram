@@ -167,6 +167,7 @@ final class Agenda
                     'fin' => Fechas::utc($fin),
                     'estado' => Cita::CONFIRMADA,
                     'creada' => Fechas::utc($ahora),
+                    'recordatorio_pendiente' => Recordatorios::hayQueProgramar($inicio, $ahora),
                 ]);
                 Evento::registrar('cita_reservada', $chatId, [
                     'cita_id' => $cita->id, 'servicio' => $servicio->nombre, 'inicio' => $inicio->toIso8601String(),
@@ -228,7 +229,12 @@ final class Agenda
                     throw new ErrorAgenda('Ya tienes otra cita a esa hora.');
                 }
                 $antes = $cita->inicio;
-                $cita->update(['inicio' => Fechas::utc($inicio), 'fin' => Fechas::utc($fin)]);
+                // Con la hora nueva, el recordatorio se vuelve a programar (o deja de hacer falta).
+                $cita->update([
+                    'inicio' => Fechas::utc($inicio),
+                    'fin' => Fechas::utc($fin),
+                    'recordatorio_pendiente' => Recordatorios::hayQueProgramar($inicio, $ahora),
+                ]);
                 Evento::registrar('cita_cambiada', $chatId, [
                     'cita_id' => $cita->id, 'antes' => Fechas::local($antes)->toIso8601String(), 'inicio' => $inicio->toIso8601String(),
                 ]);

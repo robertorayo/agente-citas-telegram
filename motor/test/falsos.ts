@@ -104,6 +104,17 @@ export class ApiFalsa {
     return cita
   }
 
+  /** Lo que devuelve la API como recordatorios pendientes, y lo que el motor marca. */
+  recordatoriosQueTocan: Cita[] = []
+  marcas: { chatId: number; citaId: number; enviado: boolean; inicio: string; texto?: string }[] = []
+  async recordatoriosPendientes() {
+    return this.recordatoriosQueTocan
+  }
+  async marcarRecordatorio(chatId: number, citaId: number, marca: { enviado: boolean; inicio: string; texto?: string }) {
+    this.marcas.push({ chatId, citaId, ...marca })
+    return { ok: true as const }
+  }
+
   /** Lo último que dijo el asistente en ese chat. */
   ultimoBot(chatId: number) {
     return this.mensajes.filter((m) => m.chat_id === chatId && m.autor === 'bot').at(-1)?.texto

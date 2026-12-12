@@ -76,6 +76,16 @@ que llega de fuera (Telegram, websocket, la API, el modelo de IA) se valida con 
 - El panel recibe por websocket un aviso `{ tipo: "cambio", chat_id }` y refresca al momento. Si el websocket no
   conecta, sigue funcionando el sondeo cada pocos segundos.
 
+## Recordatorios
+
+- Al reservar o cambiar una cita, la API apunta si necesita recordatorio: solo si faltan más de 24 horas.
+- Cada 10 minutos el motor pide a la API los que tocan (`GET /api/interna/recordatorios`: citas de Telegram que
+  empiezan en las próximas 24 horas y aún no han empezado), envía el paso `recordatorio` del flujo con sus botones
+  y lo marca (`POST .../citas/{cita_id}/recordatorio`). La API guarda el texto en la conversación y lo audita.
+- Lo dispara el motor y no un cron de Laravel para mantener la regla de oro (la API no habla con ningún canal) y no
+  abrir ninguna ruta pública. Si Telegram lo rechaza para siempre (bot bloqueado), se marca como no entregado; si
+  falla la red, se reintenta en la siguiente vuelta.
+
 ## Seguridad (lo que no cambia respecto a la versión 1)
 
 - Quién es el paciente lo decide el canal, nunca el modelo de IA: las herramientas reciben el `chat_id` del motor.

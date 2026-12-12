@@ -11,6 +11,8 @@ return [
     'antelacion_minima_min' => 60,
     'dias_maximos' => 30,
     'max_citas_futuras' => 2,
+    // Recordatorio por Telegram: sale cuando faltan estas horas o menos, si la cita se pidió con más antelación.
+    'recordatorio_horas_antes' => 24,
 
     // Aviso al paciente cuando un operador devuelve la conversación al asistente.
     'texto_devuelta' => 'Vuelves a hablar con el asistente virtual. ¿En qué más te ayudo?',

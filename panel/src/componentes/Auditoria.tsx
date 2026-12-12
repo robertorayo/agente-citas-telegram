@@ -8,6 +8,8 @@ const nombres: Record<string, string> = {
   cita_reservada: 'Cita reservada',
   cita_cancelada: 'Cita cancelada',
   cita_cambiada: 'Cita cambiada',
+  recordatorio_enviado: 'Recordatorio enviado',
+  recordatorio_fallido: 'Recordatorio no entregado',
   herramienta: 'Herramienta de la IA',
   traspaso_a_humano: 'Pasada a una persona',
   mensaje_operador: 'Mensaje del operador',

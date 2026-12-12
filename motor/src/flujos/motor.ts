@@ -22,6 +22,9 @@ export type Consulta =
   | { de: NonNullable<Paso['opciones']>['de']; datos: Datos }
   | { confirmar: 'reservar' | 'cambiar' | 'cancelar'; datos: Datos }
 
+/** Paso del flujo con el mensaje de recordatorio de una cita. Sin él en el flujo, no se envían recordatorios. */
+export const PASO_RECORDATORIO = 'recordatorio'
+
 const PARTE = /^(?:s\d{1,6}|d\d{8}|h\d{4}|c\d{1,10})$/
 
 /** «dias:s2.d20261117» → { paso: 'dias', datos: { s: 2, d: '20261117' } }. */
@@ -146,6 +149,17 @@ export class MotorFlujos {
       if (!(e instanceof ErrorApi)) console.warn('No se pudieron montar los botones de la consulta:', e)
       return null
     }
+  }
+
+  /**
+   * El recordatorio de una cita del paciente, o null si el flujo no tiene ese paso o la cita ya no está entre sus
+   * citas pendientes (cancelada entre que la API la dio y ahora): no se envía un «no encuentro esa cita».
+   */
+  async recordatorio(citaId: number, chatId: number): Promise<Salida | null> {
+    const paso = this.flujo.pasos[PASO_RECORDATORIO]
+    if (!paso || !(await this.api.citas(chatId)).some((c) => c.id === citaId)) return null
+    // Un paso sin «hacer» no pasa nunca a una persona.
+    return this.mostrar(paso, { c: citaId }, { chatId, pedirHumano: async () => this.flujo.textos.botonNoValido })
   }
 
   private noValido(): Salida {

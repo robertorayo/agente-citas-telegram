@@ -8,6 +8,7 @@ import { cargarFlujo } from './flujos/esquema.js'
 import { MotorFlujos } from './flujos/motor.js'
 import { ModeloOpenAICompatible } from './ia/modelo.js'
 import { Nucleo } from './nucleo.js'
+import { Recordador } from './recordatorios.js'
 import { crearServidor, RUTA_WEBHOOK } from './servidor.js'
 
 const config = leerConfig()
@@ -54,10 +55,19 @@ async function conectarTelegram() {
 }
 await conectarTelegram()
 
+// Recordatorios de cita: solo por Telegram, el único canal que puede avisar a quien no está conectado.
+const recordador = telegram
+  ? new Recordador(api, flujos, { enviar: (chatId, salida) => telegram.enviarSalida(chatId, salida), esDefinitivo: CanalTelegram.esRechazoDefinitivo }, (chatId) =>
+      panel.notificar(chatId),
+    )
+  : null
+recordador?.arrancar()
+
 async function apagar() {
   console.log('Apagando el motor…')
   servidor.close()
   if (telegram && !config.urlPublica) await telegram.bot.stop().catch(() => {})
+  await recordador?.parar()
   await Promise.all([telegram?.esperarTareas(), nucleo.esperarTareas()])
   process.exit(0)
 }

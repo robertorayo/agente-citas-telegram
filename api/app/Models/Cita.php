@@ -25,6 +25,7 @@ class Cita extends Model
             'inicio' => 'immutable_datetime',
             'fin' => 'immutable_datetime',
             'creada' => 'immutable_datetime',
+            'recordatorio_pendiente' => 'boolean',
         ];
     }
 

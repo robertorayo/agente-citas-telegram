@@ -42,7 +42,7 @@ La web cuenta un día en la clínica a medida que se baja: empieza antes de abri
     </td>
     <td width="50%" valign="top">
       <h4>🧩 Citas con botones, definidas en JSON</h4>
-      Pedir cita (servicio → día → hora → confirmar), ver las citas pendientes, cambiarlas de día u hora y cancelarlas. En el chat web, la cita confirmada se muestra como una tarjeta con «Añadir al calendario» (un archivo .ics). Los pasos, los textos y las palabras clave de los guardarraíles están en <a href="motor/flujos/clinica.json"><code>motor/flujos/clinica.json</code></a>, validado con un esquema al arrancar: se cambian sin tocar código. Funciona sin IA.
+      Pedir cita (servicio → día → hora → confirmar), ver las citas pendientes, cambiarlas de día u hora y cancelarlas. En Telegram, si al pedir o cambiar la cita faltan más de 24 horas, el paciente recibe un recordatorio cuando faltan 24 horas o menos, con botones para mantenerla, cambiarla o cancelarla (en el plan gratuito, ver «Arranque en frío»). En el chat web, la cita confirmada se muestra como una tarjeta con «Añadir al calendario» (un archivo .ics). Los pasos, los textos y las palabras clave de los guardarraíles están en <a href="motor/flujos/clinica.json"><code>motor/flujos/clinica.json</code></a>, validado con un esquema al arrancar: se cambian sin tocar código. Funciona sin IA.
     </td>
   </tr>
   <tr>
@@ -106,7 +106,7 @@ Más detalle en [`docs/arquitectura.md`](docs/arquitectura.md).
 | **Panel** | React 19, TypeScript, Vite y Tailwind CSS |
 | **Chat web** | JavaScript sin dependencias |
 | **Contratos** | OpenAPI 3.1 y JSON Schema |
-| **Calidad** | Pest (agenda, API, modo demo, métricas) y Pint en PHP; `node:test` (flujos, núcleo con un modelo simulado, guardarraíles, servidor) en Node; oxlint en el panel |
+| **Calidad** | Pest (agenda, API, modo demo, métricas, recordatorios) y Pint en PHP; `node:test` (flujos, núcleo con un modelo simulado, guardarraíles, servidor, recordatorios) en Node; oxlint en el panel |
 | **Despliegue** | Una imagen Docker (FrankenPHP + Node) en Render (plan gratuito) con PostgreSQL en Neon |
 
 ## Puesta en marcha en local
@@ -159,7 +159,7 @@ GitHub Actions los ejecuta en cada push y pull request a `develop` y `main` (la 
 1. **Base de datos:** crea una base de datos gratuita en [Neon](https://neon.com) (región de la UE) y copia su cadena de conexión. Laravel la usa tal cual. Las migraciones se aplican al arrancar.
 2. **Servicio:** en [Render](https://render.com), *New → Blueprint* y elige este repositorio. Usa `render.yaml`: un servicio web gratuito con Docker desde la rama `main`.
 3. **Variables:** rellena `DATABASE_URL`, `TELEGRAM_TOKEN`, `LLM_API_KEY` y `OPERADOR_CHAT_ID`. `PANEL_TOKEN`, `WEBHOOK_SECRETO`, `MOTOR_TOKEN` y `APP_SECRETO` se generan solos (consulta `PANEL_TOKEN` en Render para entrar al panel). La URL pública se toma de Render y activa el webhook de Telegram.
-4. **Arranque en frío:** el plan gratuito de Render se duerme tras 15 minutos sin tráfico y tarda alrededor de un minuto en despertar. Para evitarlo, se puede programar una visita cada 10 minutos a `/api/salud` con un servicio gratuito como cron-job.org.
+4. **Arranque en frío:** el plan gratuito de Render se duerme tras 15 minutos sin tráfico y tarda alrededor de un minuto en despertar. Para evitarlo, se puede programar una visita cada 10 minutos a `/api/salud` con un servicio gratuito como cron-job.org. El motor revisa los recordatorios cada 10 minutos mientras está despierto; si se duerme, salen al despertar, siempre que la cita no haya empezado.
 
 ## Estructura
 
@@ -176,7 +176,7 @@ motor/                 Node + TypeScript
 ├── flujos/clinica.json
 └── test/
 api/                   PHP + Laravel
-├── app/Dominio/           agenda, conversaciones, métricas y cliente del motor
+├── app/Dominio/           agenda, conversaciones, métricas, recordatorios y cliente del motor
 ├── app/Http/              controladores (interna, panel y demo, web) y middleware de autorización
 ├── database/migrations/   tablas y servicios de la clínica
 ├── routes/api.php

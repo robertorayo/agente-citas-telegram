@@ -34,6 +34,8 @@ Route::prefix('interna')->middleware(AutorizarMotor::class)->group(function () {
     Route::post('conversaciones/{chat_id}/citas', [AgendaController::class, 'reservar']);
     Route::patch('conversaciones/{chat_id}/citas/{cita_id}', [AgendaController::class, 'cambiar']);
     Route::delete('conversaciones/{chat_id}/citas/{cita_id}', [AgendaController::class, 'cancelar']);
+    Route::get('recordatorios', [AgendaController::class, 'recordatorios']);
+    Route::post('conversaciones/{chat_id}/citas/{cita_id}/recordatorio', [AgendaController::class, 'marcarRecordatorio']);
 });
 
 // Panel de recepción completo y panel en modo demo: las mismas acciones, con distinta autorización.

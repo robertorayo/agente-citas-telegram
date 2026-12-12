@@ -342,6 +342,45 @@
         }
       }
     },
+    "/api/interna/recordatorios": {
+      "get": {
+        "tags": ["interna"], "security": [{ "motor": [] }],
+        "summary": "Recordatorios que el motor tiene que enviar ahora: citas confirmadas de Telegram, con el recordatorio pendiente, que aún no han empezado y empiezan en las próximas 24 horas. Como mucho 20.",
+        "responses": {
+          "200": { "description": "Citas", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Cita" } } } } }
+        }
+      }
+    },
+    "/api/interna/conversaciones/{chat_id}/citas/{cita_id}/recordatorio": {
+      "parameters": [
+        { "$ref": "#/components/parameters/chatId" },
+        { "name": "cita_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "post": {
+        "tags": ["interna"], "security": [{ "motor": [] }],
+        "summary": "Apunta que el recordatorio de una cita del propio paciente se ha enviado (y guarda el texto en la conversación) o que no se ha podido entregar. En los dos casos deja de estar pendiente. Si la cita ya no empieza a esa hora, no se marca.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["enviado", "inicio"],
+                "properties": {
+                  "enviado": { "type": "boolean" },
+                  "inicio": { "type": "string", "format": "date-time", "description": "La hora de la cita que se recordó." },
+                  "texto": { "type": "string", "maxLength": 4000, "description": "Obligatorio si enviado es true." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Ok" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/api/interna/sesiones-web/{token}": {
       "parameters": [{ "name": "token", "in": "path", "required": true, "schema": { "type": "string", "minLength": 20, "maxLength": 64 } }],
       "get": {

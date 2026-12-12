@@ -133,6 +133,19 @@
       "siError": "{error}",
       "menu": true
     },
+    "recordatorio": {
+      "texto": "Te recuerdo tu cita de {cita}. ¿Te viene bien?",
+      "botones": [
+        { "texto": "Sí, allí estaré", "ir": "mantener" },
+        { "texto": "Cambiar día u hora", "ir": "cambio_dias" },
+        { "texto": "Cancelar cita", "ir": "anular" }
+      ],
+      "columnas": 1
+    },
+    "mantener": {
+      "texto": "Perfecto, te esperamos: {cita}.",
+      "menu": true
+    },
     "humano": {
       "hacer": "pasar_a_humano",
       "texto": "Te paso con una persona del centro. Te escribirá por aquí en cuanto pueda."

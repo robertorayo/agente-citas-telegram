@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { GrammyError } from 'grammy'
 import { CanalTelegram, TEXTO_COMO_DEVOLVER } from '../src/canales/telegram.js'
 import type { ModeloIA } from '../src/ia/modelo.js'
 import { ApiFalsa, crearNucleo, ModeloSimulado, texto } from './falsos.js'
@@ -158,6 +159,28 @@ describe('paciente por Telegram', () => {
     const { t, enviados } = canal()
     await t.bot.handleUpdate(mensaje('hola', {}, PACIENTE) as never)
     assert.ok(!enviados.some((e) => e.metodo === 'sendChatAction'))
+  })
+})
+
+describe('recordatorios por Telegram', () => {
+  it('envía la salida al chat del paciente con sus botones', async () => {
+    const { t, enviados } = canal()
+    await t.enviarSalida(PACIENTE, { texto: 'Te recuerdo tu cita', botones: [[{ texto: 'Sí, allí estaré', accion: 'mantener:c1' }]] })
+    const r = enviados.find((e) => e.metodo === 'sendMessage')!
+    assert.equal(r.chatId, PACIENTE)
+    assert.equal(r.texto, 'Te recuerdo tu cita')
+    assert.ok(r.payload.reply_markup)
+  })
+
+  it('solo es definitivo que el paciente haya bloqueado el bot o que el chat ya no exista', () => {
+    const rechazo = (codigo: number, descripcion: string) =>
+      new GrammyError('rechazo', { ok: false, error_code: codigo, description: descripcion }, 'sendMessage', {})
+    assert.equal(CanalTelegram.esRechazoDefinitivo(rechazo(403, 'Forbidden: bot was blocked by the user')), true)
+    assert.equal(CanalTelegram.esRechazoDefinitivo(rechazo(400, 'Bad Request: chat not found')), true)
+    // Un fallo nuestro (texto largo, botón mal formado) no se da por perdido: se reintenta cuando se arregle.
+    assert.equal(CanalTelegram.esRechazoDefinitivo(rechazo(400, 'Bad Request: message is too long')), false)
+    assert.equal(CanalTelegram.esRechazoDefinitivo(rechazo(429, 'Too Many Requests: retry after 5')), false)
+    assert.equal(CanalTelegram.esRechazoDefinitivo(new Error('sin red')), false)
   })
 })
 

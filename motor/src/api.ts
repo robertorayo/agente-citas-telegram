@@ -126,4 +126,12 @@ export class Api {
   cancelar(chatId: number, citaId: number) {
     return this.pedir(Cita, 'DELETE', `/interna/conversaciones/${chatId}/citas/${citaId}`)
   }
+  /** Citas de Telegram cuyo recordatorio toca enviar ahora. */
+  recordatoriosPendientes() {
+    return this.pedir(z.array(Cita), 'GET', '/interna/recordatorios')
+  }
+  /** `inicio`: la hora de la cita que se recordó; si ha cambiado entretanto, la API no lo marca. */
+  marcarRecordatorio(chatId: number, citaId: number, marca: { enviado: boolean; inicio: string; texto?: string }) {
+    return this.pedir(Ok, 'POST', `/interna/conversaciones/${chatId}/citas/${citaId}/recordatorio`, marca)
+  }
 }

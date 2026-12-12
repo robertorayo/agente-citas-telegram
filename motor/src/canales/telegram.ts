@@ -210,6 +210,20 @@ export class CanalTelegram {
     })
   }
 
+  /** Envía una salida del núcleo a un chat sin que el paciente haya escrito (p. ej., un recordatorio). */
+  async enviarSalida(chatId: number, salida: Salida) {
+    await this.enviar(chatId, salida)
+  }
+
+  /**
+   * Telegram no lo entregará nunca, por mucho que se reintente: el paciente ha bloqueado el bot o el chat ya no existe.
+   * Otros 400 (texto demasiado largo, un botón mal formado) son fallos nuestros: no se dan por perdidos.
+   */
+  static esRechazoDefinitivo(e: unknown): boolean {
+    if (!(e instanceof GrammyError)) return false
+    return e.error_code === 403 || (e.error_code === 400 && /chat not found|user is deactivated/i.test(e.description))
+  }
+
   /** Mensaje de un operador (desde el panel o desde su Telegram) para un paciente de Telegram. */
   async entregarOperador(chatId: number, texto: string) {
     await this.bot.api.sendMessage(chatId, `${texto}\n\n${FIRMA_OPERADOR}`)
