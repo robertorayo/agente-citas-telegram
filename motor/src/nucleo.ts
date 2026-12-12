@@ -125,16 +125,19 @@ export class Nucleo {
     if (conv.modo === 'humano') return { salida: null }
 
     const reglas = this.flujos.flujo.guardarrailes
-    if (!this.limitador.permitir(chatId)) {
-      await this.api.evento('limite_superado', chatId)
-      return this.responder(chatId, this.textos.limite)
-    }
-    if (texto.length > this.ajustes.maxLongitud) return this.responder(chatId, this.textos.largo)
+    // La urgencia va antes que el límite y la longitud: quien escribe mucho o muy seguido puede ser justo quien
+    // necesita el aviso del 112. Saltarse el límite así da un solo traspaso: después la conversación es de una persona
+    // hasta que el operador la devuelve.
     if (contiene(texto, reglas.urgencia)) {
       await this.api.evento('urgencia_detectada', chatId)
       await this.traspasar(conv, 'Posible urgencia')
       return this.responder(chatId, `${this.textos.urgencia}\n\n${this.textos.traspaso}`, [], true)
     }
+    if (!this.limitador.permitir(chatId)) {
+      await this.api.evento('limite_superado', chatId)
+      return this.responder(chatId, this.textos.limite)
+    }
+    if (texto.length > this.ajustes.maxLongitud) return this.responder(chatId, this.textos.largo)
     if (contiene(texto, reglas.humano)) {
       await this.traspasar(conv, 'El usuario pide hablar con una persona')
       return this.responder(chatId, this.textos.traspaso, [], true)

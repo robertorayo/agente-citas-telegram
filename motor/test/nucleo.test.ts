@@ -79,6 +79,36 @@ describe('guardarraíles', () => {
     assert.match((await escribir(otro, 'x'.repeat(501))).salida!.texto, /demasiado largo/)
   })
 
+  it('el límite de longitud deja pasar 499 y 500 caracteres y rechaza 501', async () => {
+    for (const [largo, rechazado] of [[499, false], [500, false], [501, true]] as const) {
+      const { nucleo } = crearNucleo(null)
+      const texto = (await escribir(nucleo, 'x'.repeat(largo))).salida!.texto
+      assert.equal(/demasiado largo/.test(texto), rechazado, `${largo} caracteres`)
+    }
+  })
+
+  it('la urgencia avisa del 112 aunque el mensaje sea demasiado largo', async () => {
+    const { nucleo, api } = crearNucleo()
+    const r = await escribir(nucleo, `${'x'.repeat(500)} no puedo respirar`)
+    assert.match(r.salida!.texto, /112/)
+    assert.equal(r.traspasada, true)
+    assert.ok(api.tipos().includes('urgencia_detectada'))
+  })
+
+  it('la urgencia avisa del 112 aunque se haya superado el límite de mensajes', async () => {
+    const { nucleo, api } = crearNucleo()
+    for (let i = 0; i < 20; i++) await escribir(nucleo, 'hola')
+    assert.match((await escribir(nucleo, 'hola')).salida!.texto, /muchos mensajes seguidos/)
+    const r = await escribir(nucleo, 'Me duele el pecho, es una emergencia')
+    assert.match(r.salida!.texto, /112/)
+    assert.equal(r.traspasada, true)
+    assert.ok(api.tipos().includes('urgencia_detectada'))
+    // La urgencia no pasa por el limitador: solo el 21.º «hola» ha registrado el límite.
+    assert.equal(api.tipos().filter((t) => t === 'limite_superado').length, 1)
+    // Y no sirve para seguir saltándose el límite: la conversación ya es de una persona y el bot calla.
+    assert.equal((await escribir(nucleo, 'no puedo respirar')).salida, null)
+  })
+
   it('sin IA ofrece el menú', async () => {
     const { nucleo } = crearNucleo(null)
     const r = await escribir(nucleo, 'Quiero una cita')

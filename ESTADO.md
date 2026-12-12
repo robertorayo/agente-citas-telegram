@@ -2,9 +2,7 @@
 
 ## Pendientes
 
-### CI de develop en rojo
-- [ ] Commit y push de `api/composer.lock` (Laravel 13.46, Guzzle 8.7, CommonMark 2.10.12, Carbon 3.15.2): `composer audit` fallaba en el CI por avisos de seguridad publicados entre el 24 de noviembre y el 2 de diciembre. En local, audit sin avisos, Pest y Pint en verde; falta ver PostgreSQL en el CI.
-- [ ] Las mismas versiones vulnerables están en `main` (producción): se arreglan al fusionar.
+- [ ] **`main` (producción) sigue con las versiones de la API que tienen avisos de seguridad:** se arreglan al fusionar `develop`.
 
 ### Paquete A: canal de Telegram (hecho)
 
@@ -25,7 +23,9 @@
 - [x] Cambiar una cita con botones: «Mis citas» → cita → «Cambiar día u hora» o «Cancelar cita».
 - [x] Guardarraíles desde el inicio de palabra («porque tomo» ya no es «que tomo»).
 - [ ] Los días libres al cambiar una cita no descuentan la propia cita (la API de `dias-libres` no admite `sin_cita`, a diferencia de `huecos`). Solo importa si el único hueco de un día es el de la propia cita.
-- [ ] **La urgencia, antes que los límites:** en `nucleo.ts` el limitador y la longitud se comprueban antes que la urgencia, así que un mensaje largo o tras superar el límite recibe «largo» o «límite» en vez del aviso del 112.
+- [x] **La urgencia, antes que los límites:** un mensaje largo o tras superar el límite de mensajes también recibe el aviso del 112.
+- [ ] **¿Pedir una persona, también antes de los límites?** Con el límite superado o un mensaje largo, «quiero hablar con una persona» sigue recibiendo «límite» o «largo». Es decisión de producto: no hay riesgo vital, pero quien pide ayuda se queda atascado.
+- [ ] **Mensajes guardados sin tope en Telegram:** `guardarMensaje` va antes del limitador, y en Telegram no hay límite de canal (en la web, 30 por minuto). Un chat que inunda escribe todo en la API. Aplicar el limitador al guardado sin que afecte a la urgencia.
 - [ ] **`sin_cita` en la API sin comprobar el dueño:** `huecos` acepta cualquier id; el motor siempre pasa uno propio, pero la API podría exigir que la cita sea de ese chat (defensa en profundidad).
 
 ### Paquete C: recordatorios (hecho)
