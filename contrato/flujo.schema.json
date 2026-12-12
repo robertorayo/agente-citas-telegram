@@ -14,8 +14,11 @@
       "type": "object",
       "required": [
         "bienvenida", "traspaso", "yaTraspasada", "limite", "largo", "sinIa", "falloIa",
-        "urgencia", "consejoMedico", "botonNoValido", "soloTexto"
+        "urgencia", "consejoMedico", "botonNoValido", "soloTexto", "noDisponible"
       ],
+      "properties": {
+        "noDisponible": { "description": "También sale como aviso de un botón en Telegram (máx. 200).", "$ref": "#/$defs/texto", "maxLength": 200 }
+      },
       "additionalProperties": { "$ref": "#/$defs/texto" }
     },
     "guardarrailes": {

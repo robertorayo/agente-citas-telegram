@@ -1,13 +1,25 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CanalTelegram, TEXTO_COMO_DEVOLVER } from '../src/canales/telegram.js'
-import { crearNucleo } from './falsos.js'
+import type { ModeloIA } from '../src/ia/modelo.js'
+import { ApiFalsa, crearNucleo, ModeloSimulado, texto } from './falsos.js'
 
 const OPERADOR = 8417755514
+const PACIENTE = 7
 
-/** Un canal de Telegram sin red: las llamadas a la API de Telegram se guardan en vez de enviarse. */
-function canal() {
-  const { nucleo, api } = crearNucleo()
+interface Enviado {
+  metodo: string
+  texto?: string
+  chatId?: number
+  payload: Record<string, unknown>
+}
+
+/**
+ * Un canal de Telegram sin red: las llamadas a la API de Telegram se guardan en vez de enviarse.
+ * `fallan` lista los métodos que Telegram rechaza (p. ej., editar un mensaje demasiado antiguo).
+ */
+function canal({ modelo = null, api = new ApiFalsa(), fallan = [] }: { modelo?: ModeloIA | null; api?: ApiFalsa; fallan?: string[] } = {}) {
+  const { nucleo } = crearNucleo(modelo, api)
   const devueltas: number[] = []
   const t = new CanalTelegram(
     nucleo,
@@ -15,23 +27,41 @@ function canal() {
     { token: '1:falso', operadorChatId: OPERADOR, urlPanel: '' },
   )
   t.bot.botInfo = { id: 1, is_bot: true, first_name: 'Turnos', username: 'turnos_demobot' } as never
-  const enviados: { metodo: string; texto?: string }[] = []
+  const enviados: Enviado[] = []
   t.bot.api.config.use(async (_prev, metodo, payload) => {
-    enviados.push({ metodo, texto: (payload as { text?: string }).text })
+    const p = payload as Record<string, unknown>
+    enviados.push({ metodo, texto: p.text as string | undefined, chatId: p.chat_id as number | undefined, payload: p })
+    if (fallan.includes(metodo)) return { ok: false, error_code: 400, description: 'Bad Request: message can\'t be edited' } as never
     return { ok: true, result: { message_id: 1, date: 0, chat: { id: OPERADOR, type: 'private' } } } as never
   })
-  return { t, enviados, devueltas }
+  return { t, api, enviados, devueltas }
 }
 
-const mensaje = (texto: string, extra: object = {}) => ({
+const mensaje = (texto: string, extra: object = {}, de = OPERADOR, tipo = 'private') => ({
   update_id: 1,
   message: {
     message_id: 5, date: 0, text: texto,
-    chat: { id: OPERADOR, type: 'private' }, from: { id: OPERADOR, is_bot: false, first_name: 'Roberto' },
+    chat: { id: de, type: tipo }, from: { id: de, is_bot: false, first_name: 'Roberto' },
     entities: texto.startsWith('/') ? [{ type: 'bot_command', offset: 0, length: texto.split(' ')[0]!.length }] : undefined,
     ...extra,
   },
 })
+
+/** Pulsación de un botón del mensaje 10 del paciente; `id` distingue pulsaciones (cada una es una consulta nueva). */
+const pulsacion = (accion: string, id = 'q1', etiqueta = 'Confirmar') => ({
+  update_id: 2,
+  callback_query: {
+    id, chat_instance: 'x', data: accion,
+    from: { id: PACIENTE, is_bot: false, first_name: 'Ana' },
+    message: {
+      message_id: 10, date: 0, text: '¿Confirmo la cita?',
+      chat: { id: PACIENTE, type: 'private' },
+      reply_markup: { inline_keyboard: [[{ text: etiqueta, callback_data: accion }]] },
+    },
+  },
+})
+
+const RESERVAR = 'reservar:s1.d20261116.h0900'
 
 describe('operador por Telegram', () => {
   it('si escribe /devolver sin responder a un aviso, le explica cómo hacerlo', async () => {
@@ -47,5 +77,125 @@ describe('operador por Telegram', () => {
     await t.bot.handleUpdate(mensaje('/devolver', { reply_to_message: aviso }) as never)
     assert.deepEqual(devueltas, [-123])
     assert.match(enviados.at(-1)!.texto!, /vuelve al asistente/)
+  })
+})
+
+describe('paciente por Telegram', () => {
+  it('responde a un mensaje de texto (sin IA, con el menú)', async () => {
+    const { t, api, enviados } = canal()
+    await t.bot.handleUpdate(mensaje('hola', {}, PACIENTE) as never)
+    const r = enviados.find((e) => e.metodo === 'sendMessage')!
+    assert.equal(r.texto, api.ultimoBot(PACIENTE))
+    assert.ok(r.payload.reply_markup, 'lleva el menú')
+  })
+
+  it('en un grupo no responde ni guarda nada', async () => {
+    const { t, api, enviados } = canal()
+    await t.bot.handleUpdate(mensaje('hola', {}, -100, 'group') as never)
+    assert.deepEqual(enviados, [])
+    assert.deepEqual(api.mensajes, [])
+  })
+
+  it('al pulsar un botón edita el mismo mensaje', async () => {
+    const { t, enviados } = canal()
+    await t.bot.handleUpdate(pulsacion('mis_citas', 'q1', 'Mis citas') as never)
+    assert.equal(enviados.find((e) => e.metodo === 'editMessageText')?.texto, 'No tienes citas pendientes.')
+    assert.ok(enviados.some((e) => e.metodo === 'answerCallbackQuery'))
+  })
+
+  it('si no se puede editar el mensaje, envía uno nuevo', async () => {
+    const { t, enviados } = canal({ fallan: ['editMessageText'] })
+    await t.bot.handleUpdate(pulsacion('mis_citas', 'q1', 'Mis citas') as never)
+    assert.equal(enviados.find((e) => e.metodo === 'sendMessage')?.texto, 'No tienes citas pendientes.')
+  })
+
+  it('si la API no responde, le dice al paciente que no puede atenderle en vez de quedarse callado', async () => {
+    const api = new ApiFalsa()
+    api.conversacion = async () => {
+      throw new Error('API caída')
+    }
+    const { t, enviados } = canal({ api })
+    const avisos = console.warn
+    console.warn = () => {}
+    try {
+      await t.bot.handleUpdate(mensaje('hola', {}, PACIENTE) as never)
+    } finally {
+      console.warn = avisos
+    }
+    const r = enviados.find((e) => e.metodo === 'sendMessage')
+    assert.equal(r?.chatId, PACIENTE)
+    assert.equal(r?.texto, crearNucleo().nucleo.textos.noDisponible)
+  })
+
+  it('dos pulsaciones seguidas de «Confirmar» reservan una vez y el mensaje se queda en «Cita confirmada»', async () => {
+    const { t, api, enviados } = canal()
+    // Con webhook, las actualizaciones se procesan a la vez: las dos pulsaciones llegan antes de que acabe la primera.
+    await Promise.all([t.bot.handleUpdate(pulsacion(RESERVAR, 'q1') as never), t.bot.handleUpdate(pulsacion(RESERVAR, 'q2') as never)])
+    assert.equal(api.tipos().filter((x) => x === 'cita_reservada').length, 1)
+    const ediciones = enviados.filter((e) => e.metodo === 'editMessageText')
+    assert.match(ediciones.at(-1)!.texto!, /^Cita confirmada/)
+    assert.equal(enviados.filter((e) => e.metodo === 'answerCallbackQuery').length, 2, 'las dos pulsaciones dejan de girar')
+  })
+
+  it('el mismo botón se puede volver a pulsar cuando la primera pulsación ha terminado', async () => {
+    const { t, enviados } = canal()
+    await t.bot.handleUpdate(pulsacion('mis_citas', 'q1', 'Mis citas') as never)
+    await t.bot.handleUpdate(pulsacion('mis_citas', 'q2', 'Mis citas') as never)
+    assert.equal(enviados.filter((e) => e.metodo === 'editMessageText').length, 2)
+  })
+
+  it('con IA, muestra «escribiendo…» antes de responder', async () => {
+    const { t, enviados } = canal({ modelo: new ModeloSimulado([texto('Tenemos huecos el lunes. ¿Te viene bien?')]) })
+    await t.bot.handleUpdate(mensaje('¿tenéis hueco el lunes?', {}, PACIENTE) as never)
+    const metodos = enviados.map((e) => e.metodo)
+    const accion = enviados.find((e) => e.metodo === 'sendChatAction')
+    assert.equal(accion?.payload.action, 'typing')
+    assert.equal(accion?.chatId, PACIENTE)
+    assert.ok(metodos.indexOf('sendChatAction') < metodos.indexOf('sendMessage'))
+  })
+
+  it('sin IA no muestra «escribiendo…» (la respuesta es inmediata)', async () => {
+    const { t, enviados } = canal()
+    await t.bot.handleUpdate(mensaje('hola', {}, PACIENTE) as never)
+    assert.ok(!enviados.some((e) => e.metodo === 'sendChatAction'))
+  })
+})
+
+describe('comandos de Telegram', () => {
+  it('/citas muestra las citas pendientes del paciente', async () => {
+    const { t, enviados } = canal()
+    await t.bot.handleUpdate(mensaje('/citas', {}, PACIENTE) as never)
+    assert.equal(enviados.find((e) => e.metodo === 'sendMessage')?.texto, 'No tienes citas pendientes.')
+  })
+
+  it('/ayuda muestra la bienvenida con el menú', async () => {
+    const { t, enviados } = canal()
+    await t.bot.handleUpdate(mensaje('/ayuda', {}, PACIENTE) as never)
+    const r = enviados.find((e) => e.metodo === 'sendMessage')!
+    assert.equal(r.texto, crearNucleo().nucleo.textos.bienvenida)
+    assert.ok(r.payload.reply_markup)
+  })
+
+  it('registra el menú de comandos, con /devolver solo en el chat del operador', async () => {
+    const { t, enviados } = canal()
+    await t.registrarComandos()
+    const llamadas = enviados.filter((e) => e.metodo === 'setMyCommands')
+    const nombres = (e: Enviado) => (e.payload.commands as { command: string }[]).map((c) => c.command)
+    const general = llamadas.find((e) => !e.payload.scope)!
+    const operador = llamadas.find((e) => e.payload.scope)!
+    assert.deepEqual(nombres(general), ['menu', 'citas', 'ayuda'])
+    assert.deepEqual(operador.payload.scope, { type: 'chat', chat_id: OPERADOR })
+    assert.ok(nombres(operador).includes('devolver'))
+  })
+
+  it('si Telegram rechaza el menú de comandos, no lanza', async () => {
+    const { t } = canal({ fallan: ['setMyCommands'] })
+    const avisos = console.warn
+    console.warn = () => {}
+    try {
+      await t.registrarComandos()
+    } finally {
+      console.warn = avisos
+    }
   })
 })

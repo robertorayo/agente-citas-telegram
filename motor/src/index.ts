@@ -47,6 +47,7 @@ async function conectarTelegram() {
         .start({ onStart: () => console.log('Bot de Telegram en modo long polling') })
         .catch((e) => console.error('El long polling de Telegram se ha detenido:', e))
     }
+    await telegram.registrarComandos()
   } catch (e) {
     console.error('No se ha podido conectar con Telegram; el resto del servicio sigue funcionando:', e)
   }

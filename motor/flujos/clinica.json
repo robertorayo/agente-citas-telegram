@@ -12,7 +12,8 @@
     "urgencia": "Si es una urgencia médica, llama ahora al 112. Este asistente solo gestiona citas y no puede atender urgencias.",
     "consejoMedico": "No puedo dar consejos médicos ni valorar síntomas. Puedo darte cita con un profesional, o pasarte con una persona del centro si lo prefieres.",
     "botonNoValido": "No he podido hacer eso. Vuelve al menú, por favor.",
-    "soloTexto": "Por ahora solo entiendo mensajes de texto."
+    "soloTexto": "Por ahora solo entiendo mensajes de texto.",
+    "noDisponible": "Ahora mismo no puedo atenderte por un problema técnico. Inténtalo de nuevo en unos minutos."
   },
   "guardarrailes": {
     "urgencia": [

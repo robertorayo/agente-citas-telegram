@@ -108,6 +108,12 @@ export class MotorFlujos {
     return this.flujo.pasos[this.flujo.inicio]!.botones?.find((b) => codificar(b.ir) === accion)?.texto
   }
 
+  /** La acción que abre el paso que muestra esa lista (p. ej., las citas del paciente), para los comandos del canal. */
+  accionDe(de: NonNullable<Paso['opciones']>['de']): string | undefined {
+    const id = Object.entries(this.flujo.pasos).find(([, p]) => p.opciones?.de === de && !p.hacer)?.[0]
+    return id && codificar(id)
+  }
+
   /** El paso sin operación propia que muestra esa lista, o cuyos botones llevan a esa operación (el de confirmarla). */
   private pasoDe(consulta: Consulta): Paso | undefined {
     const pasos = Object.values(this.flujo.pasos)

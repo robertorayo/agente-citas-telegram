@@ -5,14 +5,23 @@
 import { Bot, GrammyError, InlineKeyboard, type Context } from 'grammy'
 import type { Update } from 'grammy/types'
 import type { Api } from '../api.js'
-import type { Aviso, Nucleo } from '../nucleo.js'
-import type { Boton, Salida } from '../tipos.js'
+import type { Aviso, AvisosProceso, Nucleo } from '../nucleo.js'
+import type { Boton, Respuesta, Salida } from '../tipos.js'
 
 export const FIRMA_OPERADOR = '— Equipo de la clínica'
 export const TEXTO_COMO_DEVOLVER =
   'Para devolver una conversación al asistente, responde a su aviso (mantén pulsado el aviso y elige «Responder») ' +
   'con /devolver. También puedes hacerlo desde el panel.'
 const NOMBRE_CANAL = { telegram: 'Telegram', web: 'chat web' } as const
+// Telegram quita el «escribiendo…» a los 5 segundos: se repite antes mientras la IA sigue pensando.
+const REPETIR_ESCRIBIENDO_MS = 4_000
+
+const COMANDOS = [
+  { command: 'menu', description: 'Ver el menú' },
+  { command: 'citas', description: 'Ver mis citas pendientes' },
+  { command: 'ayuda', description: 'Cómo usar el asistente' },
+]
+const COMANDOS_OPERADOR = [...COMANDOS, { command: 'devolver', description: 'Devolver al asistente (respondiendo a su aviso)' }]
 
 // Marca que llevan los avisos al operador para saber a qué conversación responde.
 // Solo vale al final del aviso: el nombre o el mensaje del paciente podrían incluir un «#c...» falso.
@@ -48,6 +57,9 @@ export interface OpcionesTelegram {
 export class CanalTelegram {
   readonly bot: Bot
   private readonly tareas = new Set<Promise<void>>()
+  // Mensajes cuyo botón se está procesando. Con webhook, dos pulsaciones seguidas se procesan a la vez y la segunda
+  // (p. ej., un segundo «Confirmar») fallaría y taparía el resultado de la primera.
+  private readonly pulsando = new Set<string>()
 
   constructor(
     private readonly nucleo: Nucleo,
@@ -74,8 +86,49 @@ export class CanalTelegram {
     await this.bot.api.sendMessage(chatId, salida.texto, { reply_markup: teclado(salida.botones) })
   }
 
+  /**
+   * Procesa una entrada mostrando «escribiendo…» si el núcleo avisa de que va a la IA. Se deja de repetir antes de
+   * enviar la respuesta: si no, un aviso tardío dejaría «escribiendo…» visible después del mensaje.
+   */
+  private async procesarEscribiendo(chatId: number, procesar: (avisos: AvisosProceso) => Promise<Respuesta>): Promise<Respuesta> {
+    let repetir: NodeJS.Timeout | undefined
+    const escribiendo = () => void this.bot.api.sendChatAction(chatId, 'typing').catch(() => {})
+    try {
+      return await procesar({
+        pensando: () => {
+          if (repetir) return
+          escribiendo()
+          repetir = setInterval(escribiendo, REPETIR_ESCRIBIENDO_MS)
+        },
+      })
+    } finally {
+      clearInterval(repetir)
+    }
+  }
+
+  /** Publica el menú de comandos de Telegram. Si falla, el bot funciona igual: solo no se ve el menú. */
+  async registrarComandos() {
+    try {
+      await this.bot.api.setMyCommands(COMANDOS)
+      const operador = this.opciones.operadorChatId
+      if (operador) await this.bot.api.setMyCommands(COMANDOS_OPERADOR, { scope: { type: 'chat', chat_id: operador } })
+    } catch (e) {
+      console.warn('No se pudo registrar el menú de comandos de Telegram:', e)
+    }
+  }
+
   private registrar() {
-    const bot = this.bot
+    // bot.catch solo actúa con long polling; con webhook (handleUpdate) el error se perdería. El errorBoundary vale para
+    // los dos: sin él, si la API no responde, el paciente se queda sin respuesta y sin saber por qué.
+    const bot = this.bot.errorBoundary(async (err) => {
+      console.warn('Error atendiendo una actualización de Telegram:', err.error)
+      const ctx = err.ctx
+      const texto = this.nucleo.textos.noDisponible
+      if (ctx.callbackQuery) await ctx.answerCallbackQuery(texto).catch(() => {})
+      else if (ctx.chat?.type === 'private') await ctx.reply(texto).catch(() => {})
+    })
+    // Red de seguridad para long polling: sin un manejador propio, grammY detiene el bot ante un error que se escape.
+    this.bot.catch((err) => console.warn('Error sin atender en Telegram:', err.error))
     const operador = this.opciones.operadorChatId
     // Solo chats privados: en un grupo todos compartirían las mismas citas.
     const privado = bot.chatType('private')
@@ -109,13 +162,22 @@ export class CanalTelegram {
       await ctx.reply(TEXTO_COMO_DEVOLVER)
     })
 
-    privado.command(['start', 'menu'], async (ctx) => {
+    privado.command(['start', 'menu', 'ayuda'], async (ctx) => {
       const r = await this.nucleo.procesar({ tipo: 'inicio', canal: 'telegram', chatId: ctx.chat.id, nombre: nombreDe(ctx) })
       if (r.salida) await ctx.reply(r.salida.texto, { reply_markup: teclado(r.salida.botones) })
     })
 
+    privado.command('citas', async (ctx) => {
+      const accion = this.nucleo.flujos.accionDe('mis_citas')
+      const r = accion
+        ? await this.nucleo.procesar({ tipo: 'accion', canal: 'telegram', chatId: ctx.chat.id, nombre: nombreDe(ctx), accion, etiqueta: '/citas' })
+        : { salida: this.nucleo.bienvenida() } // un flujo sin lista de citas: se muestra el menú
+      if (r.salida) await ctx.reply(r.salida.texto, { reply_markup: teclado(r.salida.botones) })
+    })
+
     privado.on('message:text', async (ctx) => {
-      const r = await this.nucleo.procesar({ tipo: 'texto', canal: 'telegram', chatId: ctx.chat.id, nombre: nombreDe(ctx), texto: ctx.message.text })
+      const entrada = { tipo: 'texto', canal: 'telegram', chatId: ctx.chat.id, nombre: nombreDe(ctx), texto: ctx.message.text } as const
+      const r = await this.procesarEscribiendo(ctx.chat.id, (avisos) => this.nucleo.procesar(entrada, avisos))
       if (r.salida) await ctx.reply(r.salida.texto, { reply_markup: teclado(r.salida.botones) })
     })
 
@@ -124,25 +186,27 @@ export class CanalTelegram {
     bot.on('callback_query:data', async (ctx) => {
       const mensaje = ctx.callbackQuery.message
       if (!mensaje || mensaje.chat.type !== 'private') return ctx.answerCallbackQuery()
-      // El texto del botón pulsado, para guardarlo en el historial («[Fisioterapia (45 min)]»).
-      const etiqueta = mensaje.reply_markup?.inline_keyboard.flat().find((b) => 'callback_data' in b && b.callback_data === ctx.callbackQuery.data)?.text
-      const r = await this.nucleo.procesar({
-        tipo: 'accion', canal: 'telegram', chatId: mensaje.chat.id, nombre: nombreDe(ctx), accion: ctx.callbackQuery.data, etiqueta,
-      })
-      if (r.salida) {
-        try {
-          // Al navegar por los botones se edita el mismo mensaje, como en un menú.
-          await ctx.editMessageText(r.salida.texto, { reply_markup: teclado(r.salida.botones) })
-        } catch {
-          await ctx.reply(r.salida.texto, { reply_markup: teclado(r.salida.botones) }) // p. ej., mensaje demasiado antiguo
+      const clave = `${mensaje.chat.id}:${mensaje.message_id}`
+      if (this.pulsando.has(clave)) return ctx.answerCallbackQuery()
+      this.pulsando.add(clave)
+      try {
+        // El texto del botón pulsado, para guardarlo en el historial («[Fisioterapia (45 min)]»).
+        const etiqueta = mensaje.reply_markup?.inline_keyboard.flat().find((b) => 'callback_data' in b && b.callback_data === ctx.callbackQuery.data)?.text
+        const r = await this.nucleo.procesar({
+          tipo: 'accion', canal: 'telegram', chatId: mensaje.chat.id, nombre: nombreDe(ctx), accion: ctx.callbackQuery.data, etiqueta,
+        })
+        if (r.salida) {
+          try {
+            // Al navegar por los botones se edita el mismo mensaje, como en un menú.
+            await ctx.editMessageText(r.salida.texto, { reply_markup: teclado(r.salida.botones) })
+          } catch {
+            await ctx.reply(r.salida.texto, { reply_markup: teclado(r.salida.botones) }) // p. ej., mensaje demasiado antiguo
+          }
         }
+        await ctx.answerCallbackQuery().catch(() => {})
+      } finally {
+        this.pulsando.delete(clave)
       }
-      await ctx.answerCallbackQuery().catch(() => {})
-    })
-
-    bot.catch(async (err) => {
-      console.warn('Error atendiendo una actualización de Telegram:', err.error)
-      await err.ctx.answerCallbackQuery?.(this.nucleo.textos.botonNoValido).catch(() => {})
     })
   }
 

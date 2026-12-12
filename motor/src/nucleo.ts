@@ -32,6 +32,12 @@ export interface Ajustes {
   zonaHoraria: string
 }
 
+/** Avisos opcionales del núcleo al canal mientras procesa una entrada. */
+export interface AvisosProceso {
+  /** La entrada va a la IA y la respuesta puede tardar (el canal puede mostrar «escribiendo…»). */
+  pensando?: () => void
+}
+
 type ApiNucleo = Pick<
   Api,
   'conversacion' | 'guardarMensaje' | 'ultimosMensajes' | 'traspasar' | 'evento' | 'servicios' | 'diasLibres' | 'huecos' | 'citas' | 'reservar' | 'cambiar' | 'cancelar'
@@ -101,18 +107,18 @@ export class Nucleo {
     return { texto: this.textos.bienvenida, botones: this.flujos.menu() }
   }
 
-  async procesar(entrada: Entrada): Promise<Respuesta> {
+  async procesar(entrada: Entrada, avisos: AvisosProceso = {}): Promise<Respuesta> {
     if (entrada.tipo === 'inicio') return { salida: this.bienvenida() }
     try {
       const conv = await this.api.conversacion(entrada.chatId, entrada.nombre, entrada.canal)
       if (entrada.tipo === 'accion') return await this.boton(conv, entrada.accion, entrada.etiqueta)
-      return await this.texto(conv, entrada.texto)
+      return await this.texto(conv, entrada.texto, avisos)
     } finally {
       this.notificarCambio(entrada.chatId)
     }
   }
 
-  private async texto(conv: Conversacion, bruto: string): Promise<Respuesta> {
+  private async texto(conv: Conversacion, bruto: string, avisos: AvisosProceso): Promise<Respuesta> {
     const texto = bruto.trim()
     const chatId = conv.chat_id
     await this.api.guardarMensaje(chatId, 'usuario', texto.slice(0, this.ajustes.maxLongitud * 2))
@@ -138,6 +144,7 @@ export class Nucleo {
       return this.responder(chatId, this.textos.consejoMedico)
     }
     if (!this.modelo) return this.responder(chatId, this.textos.sinIa, this.flujos.menu())
+    avisos.pensando?.()
     return this.agente(conv, this.modelo)
   }
 

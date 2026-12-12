@@ -28,14 +28,18 @@ const Paso = z.strictObject({
 
 const TEXTOS = [
   'bienvenida', 'traspaso', 'yaTraspasada', 'limite', 'largo', 'sinIa', 'falloIa',
-  'urgencia', 'consejoMedico', 'botonNoValido', 'soloTexto',
+  'urgencia', 'consejoMedico', 'botonNoValido', 'soloTexto', 'noDisponible',
 ] as const
 
 export const Flujo = z
   .strictObject({
     $schema: z.string().optional(),
     version: z.literal(1),
-    textos: z.object(Object.fromEntries(TEXTOS.map((t) => [t, Texto])) as Record<(typeof TEXTOS)[number], typeof Texto>),
+    textos: z.object({
+      ...(Object.fromEntries(TEXTOS.map((t) => [t, Texto])) as Record<(typeof TEXTOS)[number], typeof Texto>),
+      // También sale como aviso de un botón en Telegram, que admite como mucho 200 caracteres.
+      noDisponible: Texto.max(200),
+    }),
     guardarrailes: z.strictObject({ urgencia: Claves, humano: Claves, consejoMedico: Claves }),
     inicio: IdPaso,
     pasos: z.record(IdPaso, Paso),
