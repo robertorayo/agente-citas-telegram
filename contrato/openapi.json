@@ -270,7 +270,8 @@
         "tags": ["interna"], "security": [{ "motor": [] }],
         "parameters": [
           { "name": "fecha", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
-          { "name": "sin_cita", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1 }, "description": "Cita que se va a cambiar: no cuenta como ocupada, igual que al hacer el cambio." }
+          { "name": "sin_cita", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1 }, "description": "Cita que se va a cambiar: no cuenta como ocupada, igual que al hacer el cambio. Tiene que ser una cita pendiente de chat_id; si no, 422." },
+          { "name": "chat_id", "in": "query", "required": false, "schema": { "type": "integer", "format": "int64" }, "description": "Paciente dueño de sin_cita. Obligatorio con sin_cita." }
         ],
         "responses": {
           "200": { "description": "Horas libres (HH:MM, hora de Madrid)", "content": { "application/json": { "schema": {

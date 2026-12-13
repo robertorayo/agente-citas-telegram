@@ -265,7 +265,8 @@ export class MotorFlujos {
         if (servicio === undefined || !datos.d) return []
         // La cita que se está cambiando no cuenta como ocupada: se puede mover a una hora que se solape con ella
         // (en los días que ofrece la lista: dias-libres de la API no admite sin_cita).
-        return (await this.api.huecos(servicio, isoDia(datos.d), datos.c)).horas.map((h) => ({ vars: { hora: h }, valor: h.replace(':', '') }))
+        const cambio = datos.c === undefined ? undefined : { chatId, citaId: datos.c }
+        return (await this.api.huecos(servicio, isoDia(datos.d), cambio)).horas.map((h) => ({ vars: { hora: h }, valor: h.replace(':', '') }))
       case 'mis_citas':
         return (await this.api.citas(chatId)).map((c) => ({ vars: { cita: c.texto }, valor: c.id }))
     }

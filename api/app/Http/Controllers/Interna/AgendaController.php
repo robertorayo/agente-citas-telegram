@@ -41,9 +41,15 @@ class AgendaController extends Controller
             'fecha' => ['required', 'string'],
             // La cita que se va a cambiar: no cuenta como ocupada, igual que al hacer el cambio.
             'sin_cita' => ['sometimes', 'integer', 'min:1'],
+            // Solo se puede descontar una cita propia: el motor ya pasa siempre una del paciente, pero la API no se fía.
+            'chat_id' => ['required_with:sin_cita', 'integer'],
         ]);
         $dia = Fechas::dia($datos['fecha']) ?? throw new ErrorAgenda('La fecha no es válida (AAAA-MM-DD).');
         $sinCita = isset($datos['sin_cita']) ? (int) $datos['sin_cita'] : null;
+        if ($sinCita !== null && ! $this->agenda->esCitaPendienteDe((int) $datos['chat_id'], $sinCita, CarbonImmutable::now())) {
+            // El mismo texto que al cambiar una cita ajena, para no revelar si existe.
+            throw new ErrorAgenda('No encuentro esa cita entre tus citas pendientes.');
+        }
         $horas = $this->agenda->huecosLibres($servicio_id, $dia, CarbonImmutable::now(), $sinCita);
 
         return response()->json(['dia' => self::dia($dia), 'horas' => array_map(fn ($h) => $h->format('H:i'), $horas)]);

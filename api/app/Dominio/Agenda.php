@@ -72,6 +72,11 @@ final class Agenda
         return Servicio::find($id) ?? throw new ErrorAgenda('Ese servicio no existe.');
     }
 
+    public function esCitaPendienteDe(int $chatId, int $citaId, CarbonImmutable $ahora): bool
+    {
+        return Cita::whereKey($citaId)->where('chat_id', $chatId)->where('estado', Cita::CONFIRMADA)->where('inicio', '>', Fechas::utc($ahora))->exists();
+    }
+
     /**
      * @param  int|null  $sinCita  cita que no ocupa su tramo: la que se está cambiando de hora
      * @return list<CarbonImmutable>

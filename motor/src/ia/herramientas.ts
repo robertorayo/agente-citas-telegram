@@ -7,7 +7,7 @@
 // botón para confirmarlo. La operación solo ocurre cuando lo pulsa (una acción del flujo), así que un mensaje que
 // engañe al modelo no puede reservar, mover ni anular nada por su cuenta.
 import { z } from 'zod'
-import { type Api, type Cita, ErrorApi } from '../api.js'
+import { type Api, type CambioCita, type Cita, ErrorApi } from '../api.js'
 import { fechaLegible } from '../flujos/motor.js'
 import type { Consulta, Datos } from '../flujos/motor.js'
 import type { DefinicionHerramienta } from './modelo.js'
@@ -118,8 +118,14 @@ function propuesta(resumen: string) {
 }
 
 /** Comprueba que la hora sigue libre ese día para ese servicio y devuelve la fecha (de la API) y la hora codificadas. */
-async function huecoLibre(api: ApiHerramientas, servicioId: number, fecha: string, hora: string, sinCita?: number): Promise<{ datos: Datos; dia: string }> {
-  const r = await api.huecos(servicioId, fecha, sinCita)
+async function huecoLibre(
+  api: ApiHerramientas,
+  servicioId: number,
+  fecha: string,
+  hora: string,
+  cambio?: CambioCita,
+): Promise<{ datos: Datos; dia: string }> {
+  const r = await api.huecos(servicioId, fecha, cambio)
   const d = r.dia.fecha.replaceAll('-', '')
   // Las horas de la lista ya vienen en HH:MM: si está en ella, la hora es válida.
   if (!r.horas.includes(hora) || !/^\d{8}$/.test(d)) {
@@ -174,7 +180,7 @@ export async function ejecutar(api: ApiHerramientas, ctx: ContextoHerramientas, 
       case 'cambiar_cita': {
         const a = leer(Argumentos.cambiar_cita, args)
         const cita = await citaPropia(api, ctx.chatId, a.cita_id)
-        const { datos, dia } = await huecoLibre(api, cita.servicio_id, a.fecha, a.hora, cita.id)
+        const { datos, dia } = await huecoLibre(api, cita.servicio_id, a.fecha, a.hora, { chatId: ctx.chatId, citaId: cita.id })
         ctx.consulta = { confirmar: 'cambiar', datos: { c: cita.id, ...datos } }
         return propuesta(`${cita.texto} pasa al ${dia} a las ${a.hora}`)
       }

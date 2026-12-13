@@ -1,6 +1,6 @@
 // Dobles de prueba: una API de Laravel en memoria y un modelo de IA con respuestas preparadas.
 import { fileURLToPath } from 'node:url'
-import { ErrorApi, type Canal, type Cita, type Conversacion, type Mensaje } from '../src/api.js'
+import { ErrorApi, type CambioCita, type Canal, type Cita, type Conversacion, type Mensaje } from '../src/api.js'
 import { cargarFlujo } from '../src/flujos/esquema.js'
 import { MotorFlujos } from '../src/flujos/motor.js'
 import type { MensajeIA, ModeloIA, RespuestaModelo } from '../src/ia/modelo.js'
@@ -61,10 +61,10 @@ export class ApiFalsa {
       { fecha: '2026-11-17', texto: 'martes 17 de noviembre' },
     ]
   }
-  /** La última cita que se pidió no contar como ocupada al buscar huecos. */
-  sinCita: number | undefined
-  async huecos(_servicioId: number, fecha: string, sinCita?: number) {
-    this.sinCita = sinCita
+  /** La última cita (y de qué chat) que se pidió no contar como ocupada al buscar huecos. */
+  cambio: CambioCita | undefined
+  async huecos(_servicioId: number, fecha: string, cambio?: CambioCita) {
+    this.cambio = cambio
     return { dia: { fecha, texto: 'lunes 16 de noviembre' }, horas: this.horas }
   }
   async citas(chatId: number) {

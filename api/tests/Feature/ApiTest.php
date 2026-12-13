@@ -93,6 +93,26 @@ describe('API interna', function () {
         $this->getJson('/api/interna/conversaciones/7/citas', MOTOR)->assertExactJson([]);
     });
 
+    it('al buscar huecos para un cambio solo descuenta una cita pendiente del propio chat', function () {
+        ana();
+        $id = $this->postJson('/api/interna/conversaciones/7/citas', ['servicio_id' => 2, 'fecha' => '2026-11-16', 'hora' => '09:00'], MOTOR)->json('id');
+        $huecos = fn (string $extra = '') => $this->getJson("/api/interna/servicios/2/huecos?fecha=2026-11-16{$extra}", MOTOR);
+
+        $huecos()->assertJsonPath('horas.0', '09:45');
+        $huecos("&sin_cita={$id}&chat_id=7")->assertOk()->assertJsonPath('horas.0', '09:00');
+        $huecos("&sin_cita={$id}")->assertStatus(422)->assertJsonPath('error', fn (string $e) => str_starts_with($e, 'Datos no válidos'));
+        $huecos("&sin_cita={$id}&chat_id=8")->assertStatus(422)->assertJsonPath('error', 'No encuentro esa cita entre tus citas pendientes.');
+        $huecos('&sin_cita=999999&chat_id=7')->assertStatus(422)->assertJsonPath('error', 'No encuentro esa cita entre tus citas pendientes.');
+
+        // Una cita que ya ha empezado tampoco es pendiente.
+        $this->travelTo(ahora()->setTime(9, 0));
+        $huecos("&sin_cita={$id}&chat_id=7")->assertStatus(422);
+        $this->travelTo(ahora());
+
+        $this->deleteJson("/api/interna/conversaciones/7/citas/{$id}", [], MOTOR)->assertOk();
+        $huecos("&sin_cita={$id}&chat_id=7")->assertStatus(422);
+    });
+
     it('traspasa una sola vez y devuelve el último mensaje del paciente', function () {
         ana();
         $this->postJson('/api/interna/conversaciones/7/mensajes', ['autor' => 'usuario', 'texto' => 'Quiero una persona'], MOTOR);

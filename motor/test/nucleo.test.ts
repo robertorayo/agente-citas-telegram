@@ -228,7 +228,7 @@ describe('agente de IA', () => {
     const r = await escribir(nucleo, 'Pásala a las 10:30')
     assert.equal(api.citasGuardadas[0]!.inicio, '2026-11-16T09:00:00Z')
     // Al buscar si la hora nueva está libre, la propia cita no cuenta como ocupada.
-    assert.equal(api.sinCita, original.id)
+    assert.deepEqual(api.cambio, { chatId: 7, citaId: original.id })
     assert.equal(r.salida!.texto, `¿Cambio tu cita de ${original.texto} al lunes 16 de noviembre a las 10:30?`)
     assert.deepEqual(accionesDe(r), [`cambiar:d20261116.h1030.c${original.id}`, 'menu'])
     assert.match(modelo.recibidos[1]!.at(-1)!.content, /"pendiente_de_confirmar":true/)

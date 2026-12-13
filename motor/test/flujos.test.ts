@@ -130,7 +130,7 @@ describe('recorrido de reserva con botones', () => {
 
     s = await pulsar(nucleo, 'cambio_horas:d20261116.c1')
     assert.equal(s.texto, 'Horas libres el lunes 16 de noviembre:')
-    assert.equal(api.sinCita, 1, 'la propia cita no cuenta como ocupada')
+    assert.deepEqual(api.cambio, { chatId: ANA.chatId, citaId: 1 }, 'la propia cita no cuenta como ocupada')
     const hora = s.botones.flat().find((b) => b.texto === '09:45')!
     assert.equal(hora.accion, 'confirmar_cambio:d20261116.h0945.c1')
 

@@ -26,7 +26,7 @@
 - [x] **La urgencia, antes que los límites:** un mensaje largo o tras superar el límite de mensajes también recibe el aviso del 112.
 - [ ] **¿Pedir una persona, también antes de los límites?** Con el límite superado o un mensaje largo, «quiero hablar con una persona» sigue recibiendo «límite» o «largo». Es decisión de producto: no hay riesgo vital, pero quien pide ayuda se queda atascado.
 - [ ] **Mensajes guardados sin tope en Telegram:** `guardarMensaje` va antes del limitador, y en Telegram no hay límite de canal (en la web, 30 por minuto). Un chat que inunda escribe todo en la API. Aplicar el limitador al guardado sin que afecte a la urgencia.
-- [ ] **`sin_cita` en la API sin comprobar el dueño:** `huecos` acepta cualquier id; el motor siempre pasa uno propio, pero la API podría exigir que la cita sea de ese chat (defensa en profundidad).
+- [x] **`sin_cita` en la API con dueño:** `huecos` exige `chat_id` junto a `sin_cita` y responde 422 si no es una cita pendiente de ese chat.
 
 ### Paquete C: recordatorios (hecho)
 

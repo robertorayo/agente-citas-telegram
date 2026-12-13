@@ -38,6 +38,8 @@ const Cita = z.object({
 export type Servicio = z.infer<typeof Servicio>
 export type Dia = z.infer<typeof Dia>
 export type Cita = z.infer<typeof Cita>
+/** La cita de un paciente que se va a cambiar de hora. */
+export type CambioCita = { chatId: number; citaId: number }
 
 const Traspaso = z.object({ conversacion: Conversacion, ya_estaba: z.boolean(), ultimo_mensaje: z.string().nullable() })
 const Ok = z.object({ ok: z.literal(true) })
@@ -109,9 +111,9 @@ export class Api {
   diasLibres(servicioId: number, cuantos = 6) {
     return this.pedir(z.array(Dia), 'GET', `/interna/servicios/${servicioId}/dias-libres?cuantos=${cuantos}`)
   }
-  /** `sinCita`: la cita que se va a cambiar, que no cuenta como ocupada. */
-  huecos(servicioId: number, fecha: string, sinCita?: number) {
-    const extra = sinCita === undefined ? '' : `&sin_cita=${sinCita}`
+  /** `cambio`: la cita del paciente que se va a cambiar, que no cuenta como ocupada. */
+  huecos(servicioId: number, fecha: string, cambio?: CambioCita) {
+    const extra = cambio === undefined ? '' : `&sin_cita=${cambio.citaId}&chat_id=${cambio.chatId}`
     return this.pedir(z.object({ dia: Dia, horas: z.array(z.string()) }), 'GET', `/interna/servicios/${servicioId}/huecos?fecha=${encodeURIComponent(fecha)}${extra}`)
   }
   citas(chatId: number) {
