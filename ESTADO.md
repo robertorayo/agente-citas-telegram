@@ -26,7 +26,7 @@
 - [x] **La urgencia, antes que los límites:** un mensaje largo o tras superar el límite de mensajes también recibe el aviso del 112.
 - [ ] **¿Pedir una persona, también antes de los límites?** Con el límite superado o un mensaje largo, «quiero hablar con una persona» sigue recibiendo «límite» o «largo». Es decisión de producto: no hay riesgo vital, pero quien pide ayuda se queda atascado.
 - [x] **Tope de mensajes guardados por chat:** 3 × `MAX_MENSAJES_POR_VENTANA` (60 cada 10 minutos por defecto), también en modo humano, y antes de pedir la conversación a la API (esa petición también actualiza la fila). Pasado el tope no se guarda ni se responde: el chat web solo muestra un aviso, sin guardarlo. Pasan además 3 urgencias por ventana: en modo bot traspasan y en modo humano las ve el operador. El límite de botones también se comprueba antes de pedir la conversación.
-- [ ] **El tope no deja rastro:** pasado el tope, Telegram calla y no se registra ningún evento. Valorar un `console.warn` (con su propio límite) o un aviso único por ventana que mencione el 112.
+- [x] **Rastro del tope:** el primer mensaje que pasa el tope en cada ventana recibe «límite» más el aviso del 112 (sin guardarlo). También deja un evento `limite_superado` con `{tope: 'guardado'}`, que cuentan las métricas y la auditoría del panel, y un `console.warn` sin datos del chat. Los siguientes mensajes, nada.
 - [x] **`sin_cita` en la API con dueño:** `huecos` exige `chat_id` junto a `sin_cita` y responde 422 si no es una cita pendiente de ese chat.
 
 ### Paquete C: recordatorios (hecho)

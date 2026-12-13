@@ -79,6 +79,8 @@ export class Nucleo {
   private readonly limiteGuardado: LimitadorUso
   // Pasado el tope, unas pocas urgencias más todavía llegan: en modo bot traspasan y en modo humano las ve el operador.
   private readonly limiteUrgencias: LimitadorUso
+  // Un solo aviso (y un solo evento) por ventana al pasar el tope: avisar a cada mensaje volvería a escribir sin techo.
+  private readonly avisoTope: LimitadorUso
   private readonly ultimaAlerta = new Map<string, number>()
   private readonly tareas = new Set<Promise<void>>()
 
@@ -99,11 +101,13 @@ export class Nucleo {
     this.limiteBotones = new LimitadorUso(LIMITE_BOTONES, ajustes.ventanaSegundos)
     this.limiteGuardado = new LimitadorUso(ajustes.maxMensajes * MULTIPLO_TOPE_GUARDADO, ajustes.ventanaSegundos)
     this.limiteUrgencias = new LimitadorUso(URGENCIAS_PASADO_EL_TOPE, ajustes.ventanaSegundos)
+    this.avisoTope = new LimitadorUso(1, ajustes.ventanaSegundos)
     setInterval(() => {
       this.limitador.limpiar()
       this.limiteBotones.limpiar()
       this.limiteGuardado.limpiar()
       this.limiteUrgencias.limpiar()
+      this.avisoTope.limpiar()
     }, 60_000).unref()
   }
 
@@ -125,10 +129,10 @@ export class Nucleo {
     if (entrada.tipo === 'accion' && !this.limiteBotones.permitir(entrada.chatId)) {
       return { salida: { texto: this.textos.limite, botones: [] }, topeSuperado: true }
     }
-    // Pasado el tope ni se guarda ni se responde: cada respuesta también se guardaría.
+    // Pasado el tope no se guarda nada ni se pide la conversación; solo el primer mensaje de la ventana recibe aviso.
     if (entrada.tipo === 'texto' && !this.limiteGuardado.permitir(entrada.chatId)) {
       const urgente = contiene(entrada.texto, this.flujos.flujo.guardarrailes.urgencia)
-      if (!urgente || !this.limiteUrgencias.permitir(entrada.chatId)) return { salida: null, topeSuperado: true }
+      if (!urgente || !this.limiteUrgencias.permitir(entrada.chatId)) return this.topeSuperado(entrada.chatId)
     }
     try {
       const conv = await this.api.conversacion(entrada.chatId, entrada.nombre, entrada.canal)
@@ -137,6 +141,20 @@ export class Nucleo {
     } finally {
       this.notificarCambio(entrada.chatId)
     }
+  }
+
+  /** Pasado el tope no se guarda nada; solo el primer mensaje de la ventana recibe aviso y deja un evento. */
+  private topeSuperado(chatId: number): Respuesta {
+    if (!this.avisoTope.permitir(chatId)) return { salida: null, topeSuperado: true }
+    console.warn('Un chat ha superado el tope de mensajes guardados')
+    // En segundo plano: si la API tarda o falla, el aviso del 112 no espera ni se pierde; solo se pierde el rastro.
+    const tarea = this.api.evento('limite_superado', chatId, { tope: 'guardado' }).catch((e: unknown) => {
+      console.warn('No se pudo registrar el tope superado:', e)
+    })
+    this.tareas.add(tarea)
+    void tarea.finally(() => this.tareas.delete(tarea))
+    // Se repite el 112 porque a partir de aquí el bot calla: quien sigue escribiendo puede necesitar ayuda.
+    return { salida: { texto: `${this.textos.limite}\n\n${this.textos.urgencia}`, botones: [] }, topeSuperado: true }
   }
 
   private async texto(conv: Conversacion, bruto: string, avisos: AvisosProceso): Promise<Respuesta> {
