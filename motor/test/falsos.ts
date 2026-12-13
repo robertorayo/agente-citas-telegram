@@ -21,7 +21,10 @@ export class ApiFalsa {
   citasGuardadas: Cita[] = []
   horas = ['09:00', '09:45', '10:30']
 
+  /** Cuántas veces se ha pedido la conversación (en la API real, cada petición la actualiza). */
+  peticionesConversacion = 0
   async conversacion(chatId: number, nombre: string, canal: Canal): Promise<Conversacion> {
+    this.peticionesConversacion++
     let c = this.conversaciones.get(chatId)
     if (!c) {
       c = { chat_id: chatId, nombre, canal, modo: 'bot', motivo: null, actualizada: new Date().toISOString() }

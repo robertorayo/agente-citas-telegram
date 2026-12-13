@@ -25,7 +25,8 @@
 - [ ] Los días libres al cambiar una cita no descuentan la propia cita (la API de `dias-libres` no admite `sin_cita`, a diferencia de `huecos`). Solo importa si el único hueco de un día es el de la propia cita.
 - [x] **La urgencia, antes que los límites:** un mensaje largo o tras superar el límite de mensajes también recibe el aviso del 112.
 - [ ] **¿Pedir una persona, también antes de los límites?** Con el límite superado o un mensaje largo, «quiero hablar con una persona» sigue recibiendo «límite» o «largo». Es decisión de producto: no hay riesgo vital, pero quien pide ayuda se queda atascado.
-- [ ] **Mensajes guardados sin tope en Telegram:** `guardarMensaje` va antes del limitador, y en Telegram no hay límite de canal (en la web, 30 por minuto). Un chat que inunda escribe todo en la API. Aplicar el limitador al guardado sin que afecte a la urgencia.
+- [x] **Tope de mensajes guardados por chat:** 3 × `MAX_MENSAJES_POR_VENTANA` (60 cada 10 minutos por defecto), también en modo humano, y antes de pedir la conversación a la API (esa petición también actualiza la fila). Pasado el tope no se guarda ni se responde: el chat web solo muestra un aviso, sin guardarlo. Pasan además 3 urgencias por ventana: en modo bot traspasan y en modo humano las ve el operador. El límite de botones también se comprueba antes de pedir la conversación.
+- [ ] **El tope no deja rastro:** pasado el tope, Telegram calla y no se registra ningún evento. Valorar un `console.warn` (con su propio límite) o un aviso único por ventana que mencione el 112.
 - [x] **`sin_cita` en la API con dueño:** `huecos` exige `chat_id` junto a `sin_cita` y responde 422 si no es una cita pendiente de ese chat.
 
 ### Paquete C: recordatorios (hecho)

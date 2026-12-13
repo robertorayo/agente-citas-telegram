@@ -15,6 +15,9 @@ const MAX_RONDAS_HERRAMIENTAS = 5
 const MENSAJES_DE_CONTEXTO = 12
 // Como mucho una alerta de cada tipo cada 15 minutos: si la IA cae, no se inunda el Telegram del operador.
 const PAUSA_ENTRE_ALERTAS_MS = 15 * 60 * 1000
+const MULTIPLO_TOPE_GUARDADO = 3
+const LIMITE_BOTONES = 60
+const URGENCIAS_PASADO_EL_TOPE = 3
 
 /** Lo que se envía al operador cuando una conversación pasa a una persona. */
 export interface Aviso {
@@ -71,6 +74,11 @@ export class Nucleo {
   private readonly limitador: LimitadorUso
   // Los botones tienen su propio límite (una reserva son varias pulsaciones).
   private readonly limiteBotones: LimitadorUso
+  // Tope de mensajes de texto por chat, también en modo humano. Más holgado que el de la IA para no cortar una
+  // conversación con el operador; pasado el tope, un chat que inunda ya no llama a la API.
+  private readonly limiteGuardado: LimitadorUso
+  // Pasado el tope, unas pocas urgencias más todavía llegan: en modo bot traspasan y en modo humano las ve el operador.
+  private readonly limiteUrgencias: LimitadorUso
   private readonly ultimaAlerta = new Map<string, number>()
   private readonly tareas = new Set<Promise<void>>()
 
@@ -88,10 +96,14 @@ export class Nucleo {
     private readonly reloj: () => Date = () => new Date(),
   ) {
     this.limitador = new LimitadorUso(ajustes.maxMensajes, ajustes.ventanaSegundos)
-    this.limiteBotones = new LimitadorUso(60, ajustes.ventanaSegundos)
+    this.limiteBotones = new LimitadorUso(LIMITE_BOTONES, ajustes.ventanaSegundos)
+    this.limiteGuardado = new LimitadorUso(ajustes.maxMensajes * MULTIPLO_TOPE_GUARDADO, ajustes.ventanaSegundos)
+    this.limiteUrgencias = new LimitadorUso(URGENCIAS_PASADO_EL_TOPE, ajustes.ventanaSegundos)
     setInterval(() => {
       this.limitador.limpiar()
       this.limiteBotones.limpiar()
+      this.limiteGuardado.limpiar()
+      this.limiteUrgencias.limpiar()
     }, 60_000).unref()
   }
 
@@ -109,6 +121,15 @@ export class Nucleo {
 
   async procesar(entrada: Entrada, avisos: AvisosProceso = {}): Promise<Respuesta> {
     if (entrada.tipo === 'inicio') return { salida: this.bienvenida() }
+    // Los topes van antes de pedir la conversación, porque esa petición también escribe en la API.
+    if (entrada.tipo === 'accion' && !this.limiteBotones.permitir(entrada.chatId)) {
+      return { salida: { texto: this.textos.limite, botones: [] }, topeSuperado: true }
+    }
+    // Pasado el tope ni se guarda ni se responde: cada respuesta también se guardaría.
+    if (entrada.tipo === 'texto' && !this.limiteGuardado.permitir(entrada.chatId)) {
+      const urgente = contiene(entrada.texto, this.flujos.flujo.guardarrailes.urgencia)
+      if (!urgente || !this.limiteUrgencias.permitir(entrada.chatId)) return { salida: null, topeSuperado: true }
+    }
     try {
       const conv = await this.api.conversacion(entrada.chatId, entrada.nombre, entrada.canal)
       if (entrada.tipo === 'accion') return await this.boton(conv, entrada.accion, entrada.etiqueta)
@@ -121,13 +142,12 @@ export class Nucleo {
   private async texto(conv: Conversacion, bruto: string, avisos: AvisosProceso): Promise<Respuesta> {
     const texto = bruto.trim()
     const chatId = conv.chat_id
+    const reglas = this.flujos.flujo.guardarrailes
     await this.api.guardarMensaje(chatId, 'usuario', texto.slice(0, this.ajustes.maxLongitud * 2))
     if (conv.modo === 'humano') return { salida: null }
 
-    const reglas = this.flujos.flujo.guardarrailes
-    // La urgencia va antes que el límite y la longitud: quien escribe mucho o muy seguido puede ser justo quien
-    // necesita el aviso del 112. Saltarse el límite así da un solo traspaso: después la conversación es de una persona
-    // hasta que el operador la devuelve.
+    // La urgencia va antes que el límite de la IA y la longitud: quien escribe mucho o muy seguido puede ser justo
+    // quien necesita el aviso del 112. Saltárselos así da un solo traspaso: después la conversación es de una persona.
     if (contiene(texto, reglas.urgencia)) {
       await this.api.evento('urgencia_detectada', chatId)
       await this.traspasar(conv, 'Posible urgencia')
@@ -153,7 +173,6 @@ export class Nucleo {
 
   private async boton(conv: Conversacion, accion: string, etiqueta?: string): Promise<Respuesta> {
     const chatId = conv.chat_id
-    if (!this.limiteBotones.permitir(chatId)) return { salida: { texto: this.textos.limite, botones: [] } }
     await this.api.guardarMensaje(chatId, 'usuario', `[${etiqueta ?? this.flujos.etiqueta(accion) ?? 'Botón'}]`)
     let traspasada = false
     const salida = await this.flujos.ejecutar(accion, {

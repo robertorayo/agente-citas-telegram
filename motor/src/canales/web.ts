@@ -119,6 +119,8 @@ export class CanalWeb {
       const r = await this.nucleo.procesar(
         mensaje.tipo === 'texto' ? { ...base, tipo: 'texto', texto: mensaje.texto } : { ...base, tipo: 'accion', accion: mensaje.accion, etiqueta: mensaje.etiqueta },
       )
+      // Pasado un tope no hay mensaje nuevo en la API que difundir: sin este aviso el widget se quedaría en «escribiendo…».
+      if (r.topeSuperado) return this.enviar(ws, { tipo: 'error', mensaje: r.salida?.texto ?? 'Demasiados mensajes seguidos. Espera un poco.' })
       await this.difundir(sesion.chatId, r.salida?.botones ?? [], r.salida?.cita)
     } catch (e) {
       console.warn('Error atendiendo el chat web:', e)

@@ -109,6 +109,54 @@ describe('guardarraíles', () => {
     assert.equal((await escribir(nucleo, 'no puedo respirar')).salida, null)
   })
 
+  describe('tope de mensajes guardados (3 × maxMensajes por ventana)', () => {
+    const guardados = (api: ApiFalsa) => api.mensajes.filter((m) => m.autor === 'usuario').length
+
+    it('guarda hasta el mensaje 60 y a partir del 61 ni guarda ni responde', async () => {
+      const { nucleo, api } = crearNucleo(null)
+      for (let i = 1; i <= 59; i++) await escribir(nucleo, `hola ${i}`)
+      assert.equal(guardados(api), 59)
+      const sexagesimo = await escribir(nucleo, 'hola 60')
+      assert.equal(guardados(api), 60)
+      assert.match(sexagesimo.salida!.texto, /muchos mensajes seguidos/)
+      const [escritosAntes, peticionesAntes] = [api.mensajes.length, api.peticionesConversacion]
+      const r = await escribir(nucleo, 'hola 61')
+      assert.deepEqual(r, { salida: null, topeSuperado: true })
+      assert.equal(api.mensajes.length, escritosAntes, 'ni el mensaje ni una respuesta')
+      assert.equal(api.peticionesConversacion, peticionesAntes, 'ni siquiera pide la conversación')
+    })
+
+    it('pasado el tope, una urgencia sí se guarda y avisa del 112', async () => {
+      const { nucleo, api } = crearNucleo(null)
+      for (let i = 1; i <= 61; i++) await escribir(nucleo, `hola ${i}`)
+      const r = await escribir(nucleo, 'no puedo respirar')
+      assert.match(r.salida!.texto, /112/)
+      assert.equal(r.traspasada, true)
+      assert.equal(api.mensajes.filter((m) => m.autor === 'usuario').at(-1)!.texto, 'no puedo respirar')
+    })
+
+    it('pasado el tope solo llegan 3 urgencias más; en modo humano se guardan para el operador', async () => {
+      const { nucleo, api } = crearNucleo(null)
+      await escribir(nucleo, 'no puedo respirar') // pasa a una persona
+      for (let i = 2; i <= 61; i++) assert.equal((await escribir(nucleo, `hola ${i}`)).salida, null)
+      assert.equal(guardados(api), 60)
+      for (let i = 1; i <= 3; i++) assert.equal((await escribir(nucleo, `me ahogo, es una emergencia ${i}`)).topeSuperado, undefined)
+      assert.equal(guardados(api), 63)
+      assert.equal((await escribir(nucleo, 'me ahogo, es una emergencia 4')).topeSuperado, true)
+      assert.equal(guardados(api), 63)
+    })
+
+    it('el límite de botones también se comprueba sin pedir la conversación', async () => {
+      const { nucleo, api } = crearNucleo(null)
+      for (let i = 0; i < 60; i++) await nucleo.procesar({ ...ANA, tipo: 'accion', accion: 'menu' })
+      const peticionesAntes = api.peticionesConversacion
+      const r = await nucleo.procesar({ ...ANA, tipo: 'accion', accion: 'menu' })
+      assert.match(r.salida!.texto, /muchos mensajes seguidos/)
+      assert.equal(r.topeSuperado, true)
+      assert.equal(api.peticionesConversacion, peticionesAntes)
+    })
+  })
+
   it('sin IA ofrece el menú', async () => {
     const { nucleo } = crearNucleo(null)
     const r = await escribir(nucleo, 'Quiero una cita')

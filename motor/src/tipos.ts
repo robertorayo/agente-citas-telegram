@@ -30,4 +30,6 @@ export interface Respuesta {
   /** null: no se responde (la conversación la lleva una persona). */
   salida: Salida | null
   traspasada?: boolean
+  /** El chat ha superado un tope: lo que haya en `salida` no se ha guardado, así que el canal lo entrega por su cuenta. */
+  topeSuperado?: boolean
 }
