@@ -10,6 +10,7 @@ import { ModeloOpenAICompatible } from './ia/modelo.js'
 import { Nucleo } from './nucleo.js'
 import { Recordador } from './recordatorios.js'
 import { crearServidor, RUTA_WEBHOOK } from './servidor.js'
+import { resumirError } from './errores.js'
 
 const config = leerConfig()
 const api = new Api(config.apiUrl, config.motorToken)
@@ -46,11 +47,11 @@ async function conectarTelegram() {
       await telegram.bot.api.deleteWebhook()
       telegram.bot
         .start({ onStart: () => console.log('Bot de Telegram en modo long polling') })
-        .catch((e) => console.error('El long polling de Telegram se ha detenido:', e))
+        .catch((e) => console.error('El long polling de Telegram se ha detenido:', resumirError(e)))
     }
     await telegram.registrarComandos()
   } catch (e) {
-    console.error('No se ha podido conectar con Telegram; el resto del servicio sigue funcionando:', e)
+    console.error('No se ha podido conectar con Telegram; el resto del servicio sigue funcionando:', resumirError(e))
   }
 }
 await conectarTelegram()

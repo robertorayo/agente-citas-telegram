@@ -14,8 +14,9 @@
 
 ### Salido de la revisión del paquete A
 
-- [ ] **Logs de Telegram sin texto del paciente:** registrar solo `message` y `error_code` de los errores, no el objeto entero.
-- [ ] **Error fijo al operador:** al fallar su respuesta desde Telegram recibe `e.message` tal cual; mejor un texto fijo.
+- [x] **Logs de Telegram sin texto del paciente:** `resumirError` (`motor/src/errores.ts`) deja en los logs nombre, código y mensaje, nunca el `payload` con el texto y el chat. Se usa en todos los logs de error del motor. De zod solo saca la ruta y el tipo de fallo, y de un fallo de red, el código de la causa (p. ej., ECONNREFUSED).
+- [ ] **Logs de la API con datos:** una excepción no controlada (p. ej., `QueryException`, que lleva el SQL con sus valores) se escribe entera en el stderr de Laravel, que también va a Render. Valorar resumirla en `api/bootstrap/app.php` y comprobar en Render que `APP_DEBUG=false` no se sobrescribe.
+- [x] **Error fijo al operador:** si falla por red o por un 5xx recibe un texto fijo; los 422 de la API, que son textos pensados para mostrarse, los sigue viendo. El resto de 4xx (p. ej., un 401 por un token mal puesto) también da el texto fijo.
 - [ ] **Pulsación tardía de «Confirmar»** (teclado viejo o reentrega del webhook): el candado no la cubre y el paciente ve «hueco ocupado». Valorar en la API un error claro de «ya tienes esta cita».
 
 ### Paquete B: flujo y guardarraíles (hecho)

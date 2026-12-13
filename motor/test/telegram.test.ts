@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { GrammyError } from 'grammy'
-import { CanalTelegram, TEXTO_COMO_DEVOLVER } from '../src/canales/telegram.js'
+import { GrammyError, HttpError } from 'grammy'
+import { z } from 'zod'
+import { ErrorApi } from '../src/api.js'
+import { CanalTelegram, TEXTO_COMO_DEVOLVER, TEXTO_FALLO_OPERADOR } from '../src/canales/telegram.js'
+import { resumirError } from '../src/errores.js'
 import type { ModeloIA } from '../src/ia/modelo.js'
 import { ApiFalsa, crearNucleo, ModeloSimulado, texto } from './falsos.js'
 
@@ -19,12 +22,17 @@ interface Enviado {
  * Un canal de Telegram sin red: las llamadas a la API de Telegram se guardan en vez de enviarse.
  * `fallan` lista los métodos que Telegram rechaza (p. ej., editar un mensaje demasiado antiguo).
  */
-function canal({ modelo = null, api = new ApiFalsa(), fallan = [] }: { modelo?: ModeloIA | null; api?: ApiFalsa; fallan?: string[] } = {}) {
+function canal({
+  modelo = null,
+  api = new ApiFalsa(),
+  fallan = [],
+  mensajeOperador = async () => ({ ok: true as const }),
+}: { modelo?: ModeloIA | null; api?: ApiFalsa; fallan?: string[]; mensajeOperador?: () => Promise<{ ok: true }> } = {}) {
   const { nucleo } = crearNucleo(modelo, api)
   const devueltas: number[] = []
   const t = new CanalTelegram(
     nucleo,
-    { mensajeOperador: async () => ({ ok: true }), devolver: async (id: number) => (devueltas.push(id), { ok: true as const }), guardarMensaje: api.guardarMensaje.bind(api) },
+    { mensajeOperador, devolver: async (id: number) => (devueltas.push(id), { ok: true as const }), guardarMensaje: api.guardarMensaje.bind(api) },
     { token: '1:falso', operadorChatId: OPERADOR, urlPanel: '' },
   )
   t.bot.botInfo = { id: 1, is_bot: true, first_name: 'Turnos', username: 'turnos_demobot' } as never
@@ -78,6 +86,78 @@ describe('operador por Telegram', () => {
     await t.bot.handleUpdate(mensaje('/devolver', { reply_to_message: aviso }) as never)
     assert.deepEqual(devueltas, [-123])
     assert.match(enviados.at(-1)!.texto!, /vuelve al asistente/)
+  })
+})
+
+describe('errores sin datos del paciente', () => {
+  const aviso = { message_id: 4, date: 0, chat: { id: OPERADOR, type: 'private' }, from: { id: 1, is_bot: true, first_name: 'Turnos' }, text: '🔔 Aviso\n#c7' }
+  /** Ejecuta `f` y devuelve lo que se ha escrito con console.warn. */
+  const capturarAvisos = async (f: () => Promise<unknown>) => {
+    const avisos = console.warn
+    const escrito: string[] = []
+    console.warn = (...args: unknown[]) => void escrito.push(args.map(String).join(' '))
+    try {
+      await f()
+    } finally {
+      console.warn = avisos
+    }
+    return escrito.join('\n')
+  }
+  const errorTelegram = () =>
+    new GrammyError(
+      "Call to 'sendMessage' failed!",
+      { ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' },
+      'sendMessage',
+      { chat_id: 7, text: 'Tu cita de fisioterapia es mañana' },
+    )
+
+  it('el resumen de un error de Telegram lleva el código y el motivo, no el texto ni el chat enviados', () => {
+    const r = resumirError(errorTelegram())
+    assert.match(r, /403/)
+    assert.match(r, /bot was blocked/)
+    assert.doesNotMatch(r, /fisioterapia|chat_id/)
+    assert.equal(resumirError(new ErrorApi(503, 'La API ha respondido 503')), 'Error 503: La API ha respondido 503')
+    assert.equal(resumirError('texto suelto'), 'error desconocido')
+  })
+
+  it('de un fallo de red da el código de la causa, y de zod solo la ruta y el tipo de fallo', () => {
+    const red = new TypeError('fetch failed', { cause: Object.assign(new Error('connect ECONNREFUSED 10.0.0.5:8000'), { code: 'ECONNREFUSED' }) })
+    assert.equal(resumirError(red), 'TypeError: fetch failed (causa: ECONNREFUSED)')
+    // grammY envuelve el fetch fallido en su HttpError (en `error`), y el código va un nivel más abajo.
+    assert.match(resumirError(new HttpError("Network request for 'sendMessage' failed!", red)), /\(causa: ECONNREFUSED\)$/)
+    assert.equal(resumirError(new SyntaxError('Unexpected token \'h\', "hola Laura" is not valid JSON')), 'SyntaxError')
+    const zod = z.object({ nombre: z.literal('Ana') }).safeParse({ nombre: 'Laura Pérez' })
+    assert.ok(!zod.success)
+    const r = resumirError(zod.error)
+    assert.match(r, /^ZodError: nombre /)
+    assert.doesNotMatch(r, /Laura/)
+  })
+
+  it('si Telegram falla al responder al operador, el log no lleva el texto ni el chat', async () => {
+    const { t, enviados } = canal({ mensajeOperador: async () => Promise.reject(errorTelegram()) })
+    const log = await capturarAvisos(() => t.bot.handleUpdate(mensaje('Hola', { reply_to_message: aviso }) as never))
+    assert.match(log, /403/)
+    assert.doesNotMatch(log, /fisioterapia|chat_id/)
+    assert.equal(enviados.at(-1)!.texto, TEXTO_FALLO_OPERADOR)
+  })
+
+  it('si falla por red, el operador recibe un texto fijo y no el detalle del error', async () => {
+    const { t, enviados } = canal({ mensajeOperador: async () => Promise.reject(new Error('connect ECONNREFUSED 10.0.0.5:8000')) })
+    await capturarAvisos(() => t.bot.handleUpdate(mensaje('Hola, ahora te llamo', { reply_to_message: aviso }) as never))
+    assert.equal(enviados.at(-1)!.texto, TEXTO_FALLO_OPERADOR)
+    assert.doesNotMatch(enviados.at(-1)!.texto!, /ECONNREFUSED/)
+  })
+
+  it('si la API rechaza la respuesta con su motivo, el operador lo ve', async () => {
+    const { t, enviados } = canal({ mensajeOperador: async () => Promise.reject(new ErrorApi(422, 'La conversación no la lleva una persona.')) })
+    await capturarAvisos(() => t.bot.handleUpdate(mensaje('Hola', { reply_to_message: aviso }) as never))
+    assert.equal(enviados.at(-1)!.texto, 'No se ha podido: La conversación no la lleva una persona.')
+  })
+
+  it('un 401 entre motor y API no se enseña al operador', async () => {
+    const { t, enviados } = canal({ mensajeOperador: async () => Promise.reject(new ErrorApi(401, 'Token del motor no válido')) })
+    await capturarAvisos(() => t.bot.handleUpdate(mensaje('Hola', { reply_to_message: aviso }) as never))
+    assert.equal(enviados.at(-1)!.texto, TEXTO_FALLO_OPERADOR)
   })
 })
 

@@ -6,6 +6,7 @@
 import { type Api, type Cita, ErrorApi } from '../api.js'
 import type { Boton, Salida } from '../tipos.js'
 import type { Flujo, Paso } from './esquema.js'
+import { resumirError } from '../errores.js'
 
 export interface Datos {
   s?: number // servicio
@@ -146,7 +147,7 @@ export class MotorFlujos {
       return await this.mostrar(paso, consulta.datos, { chatId, pedirHumano: async () => this.flujo.textos.botonNoValido })
     } catch (e) {
       // Los botones son un extra: si la agenda falla al repetir la consulta, la respuesta de la IA sale igual.
-      if (!(e instanceof ErrorApi)) console.warn('No se pudieron montar los botones de la consulta:', e)
+      if (!(e instanceof ErrorApi)) console.warn('No se pudieron montar los botones de la consulta:', resumirError(e))
       return null
     }
   }

@@ -4,7 +4,8 @@
 // También es el canal del operador: recibe los avisos de traspaso y puede contestar respondiendo a ellos.
 import { Bot, GrammyError, InlineKeyboard, type Context } from 'grammy'
 import type { Update } from 'grammy/types'
-import type { Api } from '../api.js'
+import { ErrorApi, type Api } from '../api.js'
+import { resumirError } from '../errores.js'
 import type { Aviso, AvisosProceso, Nucleo } from '../nucleo.js'
 import type { Boton, Respuesta, Salida } from '../tipos.js'
 
@@ -12,6 +13,7 @@ export const FIRMA_OPERADOR = '— Equipo de la clínica'
 export const TEXTO_COMO_DEVOLVER =
   'Para devolver una conversación al asistente, responde a su aviso (mantén pulsado el aviso y elige «Responder») ' +
   'con /devolver. También puedes hacerlo desde el panel.'
+export const TEXTO_FALLO_OPERADOR = 'No se ha podido enviar por un problema técnico. Inténtalo de nuevo o hazlo desde el panel.'
 const NOMBRE_CANAL = { telegram: 'Telegram', web: 'chat web' } as const
 // Telegram quita el «escribiendo…» a los 5 segundos: se repite antes mientras la IA sigue pensando.
 const REPETIR_ESCRIBIENDO_MS = 4_000
@@ -113,7 +115,7 @@ export class CanalTelegram {
       const operador = this.opciones.operadorChatId
       if (operador) await this.bot.api.setMyCommands(COMANDOS_OPERADOR, { scope: { type: 'chat', chat_id: operador } })
     } catch (e) {
-      console.warn('No se pudo registrar el menú de comandos de Telegram:', e)
+      console.warn('No se pudo registrar el menú de comandos de Telegram:', resumirError(e))
     }
   }
 
@@ -121,14 +123,14 @@ export class CanalTelegram {
     // bot.catch solo actúa con long polling; con webhook (handleUpdate) el error se perdería. El errorBoundary vale para
     // los dos: sin él, si la API no responde, el paciente se queda sin respuesta y sin saber por qué.
     const bot = this.bot.errorBoundary(async (err) => {
-      console.warn('Error atendiendo una actualización de Telegram:', err.error)
+      console.warn('Error atendiendo una actualización de Telegram:', resumirError(err.error))
       const ctx = err.ctx
       const texto = this.nucleo.textos.noDisponible
       if (ctx.callbackQuery) await ctx.answerCallbackQuery(texto).catch(() => {})
       else if (ctx.chat?.type === 'private') await ctx.reply(texto).catch(() => {})
     })
     // Red de seguridad para long polling: sin un manejador propio, grammY detiene el bot ante un error que se escape.
-    this.bot.catch((err) => console.warn('Error sin atender en Telegram:', err.error))
+    this.bot.catch((err) => console.warn('Error sin atender en Telegram:', resumirError(err.error)))
     const operador = this.opciones.operadorChatId
     // Solo chats privados: en un grupo todos compartirían las mismas citas.
     const privado = bot.chatType('private')
@@ -150,7 +152,11 @@ export class CanalTelegram {
             await ctx.reply('Enviado ✓')
           }
         } catch (e) {
-          await ctx.reply(`No se ha podido: ${e instanceof Error ? e.message : 'error desconocido'}`)
+          console.warn('No se pudo atender la respuesta del operador:', resumirError(e))
+          // Los 422 de la API son textos pensados para mostrarse (p. ej., que la conversación ya no la lleva una persona);
+          // el resto (red, 5xx, un 401 por un token mal puesto) podría enseñar detalles internos.
+          const explicable = e instanceof ErrorApi && e.estado === 422
+          await ctx.reply(explicable ? `No se ha podido: ${e.message}` : TEXTO_FALLO_OPERADOR)
         }
       },
     )
@@ -238,7 +244,7 @@ export class CanalTelegram {
   procesarEnSegundoPlano(actualizacion: object) {
     const tarea = this.bot
       .handleUpdate(actualizacion as Update)
-      .catch((e) => console.warn('Error procesando una actualización de Telegram:', e))
+      .catch((e) => console.warn('Error procesando una actualización de Telegram:', resumirError(e)))
     this.tareas.add(tarea)
     void tarea.finally(() => this.tareas.delete(tarea))
   }

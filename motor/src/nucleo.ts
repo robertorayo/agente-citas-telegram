@@ -4,6 +4,7 @@
 // No guarda nada por su cuenta: conversaciones, mensajes, citas y auditoría viven en la API de Laravel.
 import type { Api, Canal, Cita, Conversacion } from './api.js'
 import type { MotorFlujos } from './flujos/motor.js'
+import { resumirError } from './errores.js'
 import { contiene, LimitadorUso } from './guardarrailes.js'
 import { DEFINICIONES, ejecutar, type ContextoHerramientas } from './ia/herramientas.js'
 import { esDegenerada, limpiarRespuesta } from './ia/limpiar.js'
@@ -149,7 +150,7 @@ export class Nucleo {
     console.warn('Un chat ha superado el tope de mensajes guardados')
     // En segundo plano: si la API tarda o falla, el aviso del 112 no espera ni se pierde; solo se pierde el rastro.
     const tarea = this.api.evento('limite_superado', chatId, { tope: 'guardado' }).catch((e: unknown) => {
-      console.warn('No se pudo registrar el tope superado:', e)
+      console.warn('No se pudo registrar el tope superado:', resumirError(e))
     })
     this.tareas.add(tarea)
     void tarea.finally(() => this.tareas.delete(tarea))
@@ -212,7 +213,7 @@ export class Nucleo {
         await this.avisarOperador({ chatId: conv.chat_id, nombre: conv.nombre, canal: conv.canal, motivo, ultimo: r.ultimo_mensaje })
       } catch (e) {
         // Un fallo al avisar no debe dejar al paciente sin respuesta.
-        console.warn('No se pudo avisar al operador:', e)
+        console.warn('No se pudo avisar al operador:', resumirError(e))
       }
     }
     return r.ya_estaba
@@ -263,7 +264,7 @@ export class Nucleo {
     } catch (e) {
       const ms = Math.round(performance.now() - inicio)
       const error = e instanceof Error ? e.name : 'Error'
-      console.error('Fallo del modelo de IA:', e)
+      console.error('Fallo del modelo de IA:', resumirError(e))
       await this.api.evento('fallo_ia', chatId, { error, ms, rondas })
       this.alertar('fallo_ia', `⚠️ La IA ha fallado (${error}). El bot responde con el menú mientras tanto. Revisa los logs de Render y la clave de Groq.`)
       // Si la IA ya había propuesto reservar, cambiar o cancelar, el paciente no pierde el botón de confirmar.
@@ -299,7 +300,7 @@ export class Nucleo {
       try {
         await Promise.race([envio(texto), new Promise((_, no) => setTimeout(() => no(new Error('tiempo agotado')), 10_000).unref())])
       } catch (e) {
-        console.warn('No se pudo enviar la alerta al operador:', e)
+        console.warn('No se pudo enviar la alerta al operador:', resumirError(e))
         this.ultimaAlerta.delete(tipo) // si no llegó, el siguiente fallo lo vuelve a intentar
       }
     })()

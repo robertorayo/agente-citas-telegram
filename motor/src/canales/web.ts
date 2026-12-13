@@ -7,6 +7,7 @@ import { tarjeta, type TarjetaCita } from '../calendario.js'
 import { LimitadorUso } from '../guardarrailes.js'
 import type { Nucleo } from '../nucleo.js'
 import type { Boton } from '../tipos.js'
+import { resumirError } from '../errores.js'
 
 const DelCliente = z.discriminatedUnion('tipo', [
   z.strictObject({ tipo: z.literal('hola'), token: z.string().max(64), desde: z.number().int().min(0).optional() }),
@@ -19,7 +20,7 @@ function crearTarjeta(cita: Cita, zona: string): TarjetaCita | undefined {
   try {
     return tarjeta(cita, new Date(), zona)
   } catch (e) {
-    console.warn('No se pudo preparar la tarjeta de la cita:', e)
+    console.warn('No se pudo preparar la tarjeta de la cita:', resumirError(e))
     return undefined
   }
 }
@@ -43,7 +44,7 @@ export class CanalWeb {
     private readonly nucleo: Nucleo,
     private readonly api: Pick<Api, 'sesionWeb' | 'mensajesWeb'>,
   ) {
-    this.wss.on('error', (e) => console.warn('Error en el websocket del chat:', e))
+    this.wss.on('error', (e) => console.warn('Error en el websocket del chat:', resumirError(e)))
     this.wss.on('connection', (ws) => this.conectar(ws))
     setInterval(() => this.limite.limpiar(), 60_000).unref()
   }
@@ -123,7 +124,7 @@ export class CanalWeb {
       if (r.topeSuperado) return this.enviar(ws, { tipo: 'error', mensaje: r.salida?.texto ?? 'Demasiados mensajes seguidos. Espera un poco.' })
       await this.difundir(sesion.chatId, r.salida?.botones ?? [], r.salida?.cita)
     } catch (e) {
-      console.warn('Error atendiendo el chat web:', e)
+      console.warn('Error atendiendo el chat web:', resumirError(e))
       this.enviar(ws, { tipo: 'error', mensaje: 'No se ha podido enviar. Inténtalo de nuevo.' })
     }
   }

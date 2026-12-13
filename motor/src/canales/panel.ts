@@ -5,6 +5,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { WebSocket, WebSocketServer } from 'ws'
 import { z } from 'zod'
 import type { Api } from '../api.js'
+import { resumirError } from '../errores.js'
 
 const Hola = z.strictObject({ tipo: z.literal('hola'), panel_token: z.string().max(200).optional(), web_token: z.string().max(64).optional() })
 
@@ -24,7 +25,7 @@ export class CanalPanel {
     private readonly panelToken: string,
     private readonly api: Pick<Api, 'sesionWeb'>,
   ) {
-    this.wss.on('error', (e) => console.warn('Error en el websocket del panel:', e))
+    this.wss.on('error', (e) => console.warn('Error en el websocket del panel:', resumirError(e)))
     this.wss.on('connection', (ws) => {
       // Sin este oyente, un mensaje demasiado grande o una trama mal formada lanzaría una excepción que tumba el proceso.
       ws.on('error', () => ws.terminate())

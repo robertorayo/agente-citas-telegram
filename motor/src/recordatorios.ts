@@ -4,6 +4,7 @@
 // ninguna ruta pública nueva. Si el servicio se duerme (plan gratuito de Render), salen al despertar mientras la cita
 // no haya empezado. Qué citas tocan y cuándo lo decide la API (App\Dominio\Recordatorios).
 import type { Api, Cita } from './api.js'
+import { resumirError } from './errores.js'
 import { type MotorFlujos, PASO_RECORDATORIO } from './flujos/motor.js'
 import type { Salida } from './tipos.js'
 
@@ -55,7 +56,7 @@ export class Recordador {
   /** Envía los recordatorios que tocan. Si ya hay una vuelta en curso, espera a esa en vez de empezar otra. */
   revisar(): Promise<void> {
     this.enCurso ??= this.vuelta()
-      .catch((e) => console.warn('No se pudieron revisar los recordatorios:', e))
+      .catch((e) => console.warn('No se pudieron revisar los recordatorios:', resumirError(e)))
       .finally(() => {
         this.enCurso = null
       })
@@ -70,7 +71,7 @@ export class Recordador {
         await this.recordar(cita)
       } catch (e) {
         // Un recordatorio que falla no frena los demás; si sigue pendiente, sale en la siguiente vuelta.
-        console.warn(`No se pudo completar el recordatorio de la cita ${cita.id}:`, e)
+        console.warn(`No se pudo completar el recordatorio de la cita ${cita.id}:`, resumirError(e))
       }
     }
   }

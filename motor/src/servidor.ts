@@ -18,6 +18,7 @@ import { CanalTelegram } from './canales/telegram.js'
 import type { CanalWeb } from './canales/web.js'
 import type { Config } from './config.js'
 import type { Nucleo } from './nucleo.js'
+import { resumirError } from './errores.js'
 
 export const RUTA_WEBHOOK = '/telegram/webhook'
 const MAX_CUERPO = 64 * 1024
@@ -186,7 +187,7 @@ export function crearServidor(p: Piezas): http.Server {
         if (e.mensaje) web.entregar(e.chat_id, e.mensaje)
       } else if (e.tipo === 'devuelta') {
         if (e.canal === 'telegram') {
-          void telegram?.entregarDevuelta(e.chat_id, e.mensaje.texto).catch((err) => console.warn('No se pudo avisar de la devolución:', err))
+          void telegram?.entregarDevuelta(e.chat_id, e.mensaje.texto).catch((err) => console.warn('No se pudo avisar de la devolución:', resumirError(err)))
         } else {
           web.entregar(e.chat_id, e.mensaje, nucleo.flujos.menu())
         }
@@ -194,7 +195,7 @@ export function crearServidor(p: Piezas): http.Server {
       panel.notificar(e.chat_id)
       json(res, 200, { ok: true })
     } catch (err) {
-      console.warn('No se pudo entregar:', err)
+      console.warn('No se pudo entregar:', resumirError(err))
       json(res, 502, { error: CanalTelegram.esRechazo(err) ? 'Telegram no ha aceptado el mensaje' : 'No se ha podido entregar el mensaje' })
     }
   }
@@ -233,7 +234,7 @@ export function crearServidor(p: Piezas): http.Server {
       }
       json(res, 404, { error: 'No encontrado' })
     } catch (err) {
-      console.error('Error en', ruta, err)
+      console.error('Error en', ruta, resumirError(err))
       if (!res.headersSent) json(res, 500, { error: 'Error interno' })
     }
   })
